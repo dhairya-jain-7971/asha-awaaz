@@ -24,14 +24,14 @@ function Stat({ value, label, tone }) {
   );
 }
 
-function PatientCard({ p, visits, lang, onVisit, onProfile }) {
+function PatientCard({ p, visits, lang, onVisit, onProfile, wide }) {
   const status = patientStatus(p);
   const tone = STATUS_TONE[status];
   const last = lastVisitInfo(p.id, visits);
   const pct = progressPercent(p.pregnancyMonth);
   const note = p.highRisk ? ui(lang, 'noteHigh', VILLAGE.anm.split(' ')[0]) : isNearDelivery(p) ? ui(lang, 'noteDue') : ui(lang, 'noteNormal', shortDate(p.nextANC));
   return (
-    <Card as="li" tone={tone}>
+    <Card as="li" tone={tone} className={wide ? 'flex flex-col transition hover:shadow-lg hover:ring-emerald-200' : ''}>
       <div className="flex items-start gap-3">
         <Avatar name={p.name} tone={tone === 'normal' ? 'primary' : tone} />
         <div className="min-w-0 flex-1">
@@ -71,7 +71,7 @@ function PatientCard({ p, visits, lang, onVisit, onProfile }) {
         {note}
       </p>
 
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className={`mt-3 grid grid-cols-2 gap-2 ${wide ? 'mt-auto pt-3' : ''}`}>
         <Btn variant="primary" className="px-2 text-sm" onClick={() => onVisit(p)}><MicIcon className="h-5 w-5" /> {ui(lang, 'boliyeVisit')}</Btn>
         <Btn variant="outline" className="px-2 text-sm" onClick={() => onProfile(p)}>{ui(lang, 'profile')}</Btn>
       </div>
@@ -80,7 +80,7 @@ function PatientCard({ p, visits, lang, onVisit, onProfile }) {
 }
 
 export default function MareezScreen({
-  lang, patients, visits, filter, setFilter, query, setQuery, onVoiceSearch, searching, interim, onVisit, onProfile, demo,
+  lang, patients, visits, filter, setFilter, query, setQuery, onVoiceSearch, searching, interim, onVisit, onProfile, demo, wide = false,
 }) {
   const stats = rosterStats(patients);
   const list = filterRoster(patients, { filter, query });
@@ -90,7 +90,7 @@ export default function MareezScreen({
         <Title lang={lang} k="rosterTitle" size="text-2xl" />
         <p className="mt-0.5 text-sm font-normal text-slate-500">{ui(lang, 'rosterSub', stats.total, VILLAGE.name)}</p>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid grid-cols-3 gap-2 ${wide ? 'max-w-2xl gap-3' : ''}`}>
         <Stat value={stats.total} label={ui(lang, 'statTotal')} tone="primary" />
         <Stat value={stats.highRisk} label={ui(lang, 'statHigh')} tone="risk" />
         <Stat value={stats.dueThisWeek} label={ui(lang, 'statDue')} tone="info" />
@@ -99,7 +99,7 @@ export default function MareezScreen({
       <button
         type="button"
         onClick={onVoiceSearch}
-        className={`flex min-h-[64px] w-full items-center gap-3 rounded-2xl p-3 text-left shadow-sm ring-1 transition ${searching ? 'bg-emerald-50 ring-emerald-300' : 'bg-white ring-slate-200'}`}
+        className={`flex min-h-[64px] w-full ${wide ? 'max-w-2xl' : ''} items-center gap-3 rounded-2xl p-3 text-left shadow-sm ring-1 transition ${searching ? 'bg-emerald-50 ring-emerald-300' : 'bg-white ring-slate-200'}`}
       >
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${searching ? 'animate-pulse bg-teal-600' : 'bg-emerald-600'}`}><MicIcon className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
@@ -142,8 +142,8 @@ export default function MareezScreen({
       </div>
 
       {!list.length && <p className="rounded-xl bg-white p-4 text-center text-slate-500">{ui(lang, 'noMatch')}</p>}
-      <ul className="flex flex-col gap-3">
-        {list.map((p) => <PatientCard key={p.id} p={p} visits={visits} lang={lang} onVisit={onVisit} onProfile={onProfile} />)}
+      <ul className={wide ? 'grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1600px]:grid-cols-3' : 'flex flex-col gap-3'}>
+        {list.map((p) => <PatientCard key={p.id} p={p} visits={visits} lang={lang} onVisit={onVisit} onProfile={onProfile} wide={wide} />)}
       </ul>
     </div>
   );

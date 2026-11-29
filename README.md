@@ -57,6 +57,18 @@ Colours stay calm (white cards on mint/cyan, emerald and teal for actions and no
 - Font stack: `"DM Sans", "Noto Sans Devanagari", system-ui, sans-serif`. Switching language sets `<html lang>`. For `hi` and `mr`, Noto Sans Devanagari comes first and line-height is 1.6 so matras aren't clipped, while Latin words such as names still render in DM Sans (Noto's devanagari subset has no Latin glyphs).
 - `font-display: swap`. The build writes `precache-manifest.json`, so the service worker precaches all six `.woff2` files and the app looks the same offline.
 
+### View modes (desktop)
+
+The app is built for phones. On a **phone or any screen under 768px** it always uses the mobile layout full-screen, with no popup and no frame. On a **desktop (768px or wider)**:
+
+- **First visit:** a dialog says *"This prototype was built for mobile web"* and offers **Continue with mobile frame** (primary; also the X and Esc) or **Click here for web layout**. Focus is moved into the dialog and trapped there, and the choice is remembered.
+- **Mobile frame:** the normal mobile app inside a centred phone frame (about 390px wide, scrolls inside the frame). The bottom nav, floating mic and sheets stay inside the frame.
+- **Web layout:** a left sidebar (app name, ASHA FIELD UNIT / Rampur Sector 4, nav, a mic button, language switcher, sync status, Demo toggle) and a slim top bar. **Awaaz** has two columns (mic, live audio and confirm buttons on the left; the Voice Session panel and Recent 4 on the right). **Mareez** shows a 1-3 column card grid. **Teeka** shows a card grid with the voice query and coverage card beside it. **Report** shows 4 tiles in a row, a wider table, and CSV/WhatsApp buttons side by side.
+- **Sticky note:** after the choice, a small note (bottom-right in the gutter beside the frame, or at the foot of the sidebar in web mode) says which view you're in, with a one-click switch. Dismiss it with X. A tiny **View** control then appears in the top bar to switch modes or bring the note back.
+- **Keyboard:** **M** (or **Space** when no button or field is focused) starts and stops the mic in both desktop views.
+- Switching modes never reloads the page. The current tab, an in-progress conversation and all data are kept.
+- **Reset the view choice:** clear the site data for `localhost:3000` (DevTools → Application → Storage → *Clear site data*), or delete the `aa.view.mode` and `aa.view.noteDismissed` keys in localStorage. This also resets the demo data.
+
 ## 2-minute demo script (no microphone needed)
 
 Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing and reply pipeline as real speech, and replies are spoken aloud. The chips also appear inside the Voice Session screen.
@@ -76,7 +88,7 @@ Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing 
 | 11 | Chip **Kal Rekha ko yaad dila dena…**, then **haan** | Reminder confirmed, with an SMS preview card. |
 | 12 | Tick **Offline test**, log a visit, untick it | The pill turns amber ("Offline · N बाकी"), then syncs when you go back online. |
 
-Switch language (हिं / MR / EN) in the top bar. Every label and reply is in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
+On a desktop, pick **Continue with mobile frame** in the first-visit dialog to follow the steps exactly as written. The same Demo chips also work in the web layout, where the Voice Session appears in the right-hand column. Switch language (हिं / MR / EN) in the top bar. Every label and reply is in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
 
 ## How it works
 
@@ -133,7 +145,7 @@ speech / demo chip / tap button
 npm test
 ```
 
-130 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording.
+152 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
 
 ---
 
@@ -158,6 +170,12 @@ npm test
 - A child is **up to date** if no vaccine due today or earlier is pending. Coverage % = up-to-date children / all children.
 - **Mark given** needs two taps (**दे दिया ✓**, then **पक्का? हाँ ✓**), so nothing is saved without confirmation. **SMS Reminder** and **Referral Form** are simulated, and **Send on WhatsApp** only opens a `wa.me` share link.
 - No mockup image was attached to the first redesign request, so the layout followed the written spec, then a reference image (`image.png`, not committed). The mockup's defects were fixed: clipped and truncated text, the floating mic covering buttons (the page now has extra bottom padding), photo avatars (replaced by initials), and saturated red/orange everywhere.
+
+- **View-mode breakpoint is 768px** (iPad portrait and up count as desktop). Below that there's no popup, frame or note, so phones see exactly the mobile app. Prefs are stored in localStorage under `aa.view.mode` and `aa.view.noteDismissed`. If storage is blocked, the app still works, but the choice only lasts for the current page load.
+- The first-visit dialog is modal by design, so it waits for one click or Esc. The app (data seeding, Demo Mode, the speech engine) loads and runs behind it, and its default (mobile frame) is one keypress away. The mic shortcut is disabled while a dialog or sheet is open.
+- The phone frame is 410px wide (390px of content plus a 10px white bezel) and up to 860px tall. The sticky note sizes itself to the gutter beside the frame (about 160px wide at 768px), so it never covers the frame, mic or nav.
+- In web mode the Voice Session is always shown in the right column while a visit is in progress, so there is no separate full-screen session and no back arrow.
+- Web layout text sizes match the mobile ones, so touch targets stay at least 48px for touch laptops.
 
 ## Known limitations
 

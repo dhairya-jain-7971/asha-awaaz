@@ -9,7 +9,7 @@ const LANG_BTNS = [
   { code: 'en', label: 'EN' },
 ];
 
-export default function TopBar({ lang, setLang, demo, setDemo, pending, online, syncing }) {
+export default function TopBar({ lang, setLang, demo, setDemo, pending, online, syncing, extra = null }) {
   const pillClass = online
     ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
     : 'bg-amber-100 text-amber-900 ring-amber-300';
@@ -56,7 +56,8 @@ export default function TopBar({ lang, setLang, demo, setDemo, pending, online, 
           {online ? <CloudIcon className={`h-4 w-4 shrink-0 ${syncing ? 'animate-pulse' : ''}`} /> : <CloudOffIcon className="h-4 w-4 shrink-0" />}
           <span className="truncate">{online ? ui(lang, 'statusOnline', pending) : ui(lang, 'statusOffline', pending)}</span>
         </span>
-        <div className="flex shrink-0 items-center">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {extra}
           <button
             type="button"
             onClick={() => setDemo(!demo)}

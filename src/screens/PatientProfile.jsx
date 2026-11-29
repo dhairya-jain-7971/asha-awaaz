@@ -49,7 +49,7 @@ function Referral({ p, visits, lang, onClose }) {
   );
 }
 
-export default function PatientProfile({ patient: p, visits, lang, onClose, onVisit }) {
+export default function PatientProfile({ patient: p, visits, lang, onClose, onVisit, wide = false }) {
   const [view, setView] = useState('profile');
   const [kit, setKit] = useState(() => readKit(p.id));
   const near = isNearDelivery(p);
@@ -62,9 +62,9 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
   };
 
   return (
-    <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40" role="dialog" aria-modal="true" aria-label={p.name} onClick={onClose}>
-      <div className="max-h-[90vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-[#f7fbfa] p-4 pb-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300" aria-hidden />
+    <div className={`fixed inset-0 z-40 flex justify-center bg-slate-900/40 ${wide ? 'items-center p-6' : 'items-end'}`} role="dialog" aria-modal="true" aria-label={p.name} onClick={onClose}>
+      <div className={`max-h-[90%] w-full overflow-y-auto bg-[#f7fbfa] p-4 pb-8 shadow-2xl ${wide ? 'max-w-xl rounded-3xl' : 'max-w-[430px] rounded-t-3xl'}`} onClick={(e) => e.stopPropagation()}>
+        {!wide && <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300" aria-hidden />}
         <div className="mb-3 flex items-start gap-3">
           <Avatar name={p.name} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
           <div className="min-w-0 flex-1">

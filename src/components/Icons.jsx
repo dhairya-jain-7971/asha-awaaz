@@ -28,3 +28,5 @@ export const HeartIcon = I(<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a
 export const CalendarIcon = I(<><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>);
 export const SmsIcon = I(<><rect x="3" y="4" width="18" height="14" rx="2" /><path d="m3 6 9 6 9-6" /></>);
 export const InfoIcon = I(<><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>);
+export const PhoneDeviceIcon = I(<><rect x="6" y="2" width="12" height="20" rx="3" /><path d="M10.5 18.5h3" /></>);
+export const MonitorIcon = I(<><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M8 21h8M12 17v4" /></>);

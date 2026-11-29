@@ -1,6 +1,6 @@
 // Screen 4: Teeka (child vaccines) and the Monthly ANM Report.
 import { useState } from 'react';
-import { ui, shortDate } from '../lib/i18n.js';
+import { ui, shortDate, monthLabel, symptomLabel } from '../lib/i18n.js';
 import { dueVaccinations, buildReport, reportToCSV, whatsappLink } from '../lib/records.js';
 import { dueStatus, childAge, coverage } from '../lib/immunization.js';
 import { VILLAGE } from '../data/seed.js';
@@ -71,11 +71,10 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
   );
 }
 
-function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms }) {
+function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms, wide }) {
   const due = dueVaccinations(children, new Date());
   const cov = coverage(children);
-  return (
-    <div className="flex flex-col gap-4">
+  const query = (
       <button
         type="button"
         onClick={onAsk}
@@ -87,16 +86,8 @@ function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms }) {
           <span className="block text-sm text-slate-600">{ui(lang, 'queryHint')}</span>
         </span>
       </button>
-
-      <Title lang={lang} k="urgentTitle" size="text-xl" className="px-1" right={due.length ? <Badge tone={due.some((d) => dueStatus(d.due).kind === 'late') ? 'risk' : 'info'}>{due.length}</Badge> : null} />
-      {!due.length && <p className="rounded-xl bg-white p-4 text-center text-slate-500">{ui(lang, 'noUrgent')}</p>}
-      <ul className="flex flex-col gap-3">
-        {due.map((item) => {
-          const child = children.find((c) => c.id === item.childId);
-          return <ChildCard key={item.childId + item.vaccine} item={item} child={child} lang={lang} onMarkGiven={onMarkGiven} onSms={onSms} />;
-        })}
-      </ul>
-
+  );
+  const coverageCard = (
       <Card>
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"><ShieldIcon className="h-6 w-6" /></span>
@@ -108,11 +99,31 @@ function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms }) {
         </div>
         <div className="mt-3"><ProgressBar percent={cov.percent} /></div>
       </Card>
-    </div>
   );
+  const list = (
+    <>
+      <Title lang={lang} k="urgentTitle" size="text-xl" className="px-1" right={due.length ? <Badge tone={due.some((d) => dueStatus(d.due).kind === 'late') ? 'risk' : 'info'}>{due.length}</Badge> : null} />
+      {!due.length && <p className="rounded-xl bg-white p-4 text-center text-slate-500">{ui(lang, 'noUrgent')}</p>}
+      <ul className={wide ? 'grid grid-cols-1 gap-4 xl:grid-cols-2' : 'flex flex-col gap-3'}>
+        {due.map((item) => {
+          const child = children.find((c) => c.id === item.childId);
+          return <ChildCard key={item.childId + item.vaccine} item={item} child={child} lang={lang} onMarkGiven={onMarkGiven} onSms={onSms} />;
+        })}
+      </ul>
+    </>
+  );
+  if (wide) {
+    return (
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(16rem,1fr)]">
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-20 lg:order-2 lg:self-start">{query}{coverageCard}</aside>
+        <div className="flex flex-col gap-4 lg:order-1">{list}</div>
+      </div>
+    );
+  }
+  return <div className="flex flex-col gap-4">{query}{list}{coverageCard}</div>;
 }
 
-function ReportTab({ lang, data, onShare, onVoice }) {
+function ReportTab({ lang, data, onShare, onVoice, wide }) {
   const report = buildReport({ ...data, today: new Date() });
   const download = () => {
     const blob = new Blob([`﻿${reportToCSV(report)}`], { type: 'text/csv;charset=utf-8' });
@@ -137,7 +148,7 @@ function ReportTab({ lang, data, onShare, onVoice }) {
         <Title lang={lang} k="reportTitle" size="text-xl" />
         <p className="text-sm font-normal text-slate-500">{report.period} · {VILLAGE.name} {VILLAGE.sector} · ANM {VILLAGE.anm}</p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={wide ? 'grid grid-cols-2 gap-3 lg:grid-cols-4' : 'grid grid-cols-2 gap-2'}>
         {tile(ui(lang, 'visits'), report.visitCount, 'bg-teal-50 text-teal-900 ring-teal-100')}
         {tile(ui(lang, 'highRiskCases'), report.highRiskCount, 'bg-red-50 text-red-700 ring-red-100')}
         {tile(ui(lang, 'vaccinesDue'), report.vaccinesDueCount, 'bg-sky-50 text-sky-900 ring-sky-100')}
@@ -155,29 +166,35 @@ function ReportTab({ lang, data, onShare, onVoice }) {
               <th className="px-3 py-2 font-bold">{ui(lang, 'date')}</th>
               <th className="px-3 py-2 font-bold">{ui(lang, 'patient')}</th>
               <th className="px-3 py-2 font-bold">BP</th>
+              {wide && <th className="px-3 py-2 font-bold">{ui(lang, 'month')}</th>}
+              {wide && <th className="px-3 py-2 font-bold">{ui(lang, 'symptoms')}</th>}
+              {wide && <th className="px-3 py-2 font-bold">{ui(lang, 'highRiskCases')}</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {report.rows.map((r, i) => (
-              <tr key={i} className={r.flagged ? 'bg-red-50/50' : ''}>
+              <tr key={i} className={`${r.flagged ? 'bg-red-50/50' : ''} ${wide ? 'hover:bg-emerald-50/60' : ''}`}>
                 <td className="whitespace-nowrap px-3 py-2">{shortDate(r.date)}</td>
                 <td className="px-3 py-2 font-normal">{r.name}{r.flagged && <AlertIcon className="ml-1 inline h-3.5 w-3.5 text-red-600" />}</td>
                 <td className="whitespace-nowrap px-3 py-2">{r.bp}</td>
+                {wide && <td className="px-3 py-2">{r.month ? monthLabel(lang, r.month) : '—'}</td>}
+                {wide && <td className="px-3 py-2">{r.symptoms ? r.symptoms.split(' ').map((x) => symptomLabel(lang, x)).join(', ') : '—'}</td>}
+                {wide && <td className="px-3 py-2">{r.highRisk ? <Badge tone="risk">{ui(lang, 'highRisk')}</Badge> : '—'}</td>}
               </tr>
             ))}
-            {!report.rows.length && <tr><td colSpan={3} className="px-3 py-3 text-slate-500">—</td></tr>}
+            {!report.rows.length && <tr><td colSpan={wide ? 6 : 3} className="px-3 py-3 text-slate-500">—</td></tr>}
           </tbody>
         </table>
       </div>
-      <div className="grid grid-cols-1 gap-2">
+      <div className={wide ? 'grid grid-cols-1 items-center gap-3 md:grid-cols-[1fr_1fr_auto]' : 'grid grid-cols-1 gap-2'}>
         <Btn variant="soft" className="text-lg" onClick={download}><DownloadIcon className="h-5 w-5" /> {ui(lang, 'downloadCsv')}</Btn>
         <Btn variant="primary" className="text-lg" onClick={() => onShare(report)}><ChatIcon className="h-5 w-5" /> {ui(lang, 'whatsapp')}</Btn>
-        <p className="text-center text-xs text-slate-500">{ui(lang, 'whatsappNote')}</p>
+        <p className={`text-xs text-slate-500 ${wide ? 'max-w-[14rem]' : 'text-center'}`}>{ui(lang, 'whatsappNote')}</p>
       </div>
       <button
         type="button"
         onClick={onVoice}
-        className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-slate-800 p-3 text-left text-white shadow-lg"
+        className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-slate-800 p-3 text-left text-white shadow-lg hover:bg-slate-700"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500"><MicIcon className="h-5 w-5" /></span>
         <span className="text-base font-medium">{ui(lang, 'voiceBar')}</span>
@@ -191,11 +208,11 @@ export function shareReportViaWhatsApp(report, lang) {
   return window.open(whatsappLink(text), '_blank', 'noopener');
 }
 
-export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, conv, onSend, onAsk, onMarkGiven, onSms, onShare, onVoiceShare }) {
+export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, conv, onSend, onAsk, onMarkGiven, onSms, onShare, onVoiceShare, wide = false }) {
   const showReply = reply && ['dueList', 'noDue', 'noMore', 'ok', 'reportShare', 'report'].includes(reply.key);
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100" role="tablist">
+      <div className={`grid grid-cols-2 gap-1 rounded-2xl bg-white p-1 shadow-sm ring-1 ring-slate-100 ${wide ? 'max-w-lg' : ''}`} role="tablist">
         {[['vaccines', 'tabVaccines'], ['report', 'tabReport']].map(([id, k]) => (
           <button
             key={id}
@@ -213,8 +230,8 @@ export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, 
       {showReply && <ReplyCard reply={reply} onReplay={onReplay} lang={lang} compact />}
       {conv.mode === 'awaiting_more' && <ConfirmButtons onSend={onSend} lang={lang} />}
       {tab === 'vaccines'
-        ? <VaccinesTab lang={lang} children={data.children} onAsk={onAsk} onMarkGiven={onMarkGiven} onSms={onSms} />
-        : <ReportTab lang={lang} data={data} onShare={onShare} onVoice={onVoiceShare} />}
+        ? <VaccinesTab lang={lang} children={data.children} onAsk={onAsk} onMarkGiven={onMarkGiven} onSms={onSms} wide={wide} />
+        : <ReportTab lang={lang} data={data} onShare={onShare} onVoice={onVoiceShare} wide={wide} />}
     </div>
   );
 }

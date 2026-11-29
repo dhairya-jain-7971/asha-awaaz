@@ -4,7 +4,7 @@ import BottomNav, { FloatingMic } from './components/BottomNav.jsx';
 import Fallback from './components/Fallbacks.jsx';
 import DemoPanel from './components/DemoPanel.jsx';
 import { SmsCard, LastVisitCard, VaccineListCard } from './components/Conversation.jsx';
-import AwaazScreen from './screens/AwaazScreen.jsx';
+import AwaazScreen, { RecentList } from './screens/AwaazScreen.jsx';
 import SessionScreen from './screens/SessionScreen.jsx';
 import MareezScreen from './screens/MareezScreen.jsx';
 import PatientProfile from './screens/PatientProfile.jsx';
@@ -18,6 +18,12 @@ import { toISODate, dueVaccinations } from './lib/records.js';
 import { LOW_INPUT_CONFIDENCE } from './lib/parse.js';
 import { VILLAGE } from './data/seed.js';
 import * as db from './lib/db.js';
+import { useViewMode } from './view/useViewMode.js';
+import { shortcutAction } from './view/viewMode.js';
+import { ViewModeDialog, StickyNote, ViewControl } from './components/ViewMode.jsx';
+import { Sidebar, WebTopBar } from './components/Sidebar.jsx';
+import { Card } from './components/ui.jsx';
+import { MicIcon } from './components/Icons.jsx';
 
 const readPref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
@@ -45,6 +51,9 @@ export default function App() {
   const [sessionMin, setSessionMin] = useState(false);
   const [profileId, setProfileId] = useState(null);
 
+  const view = useViewMode();
+  const isWeb = view.view === 'web' && view.device === 'desktop';
+  const scrollRef = useRef(null); // the phone frame's own scroll area (desktop, mobile view)
   const convRef = useRef(conv);
   const replyRef = useRef(null);
   const lastDraftRef = useRef(null);
@@ -172,7 +181,22 @@ export default function App() {
   // ------------------------------------------------------------ actions
   const send = (text) => handle({ text, confidence: 1, source: 'tap' });
   const replay = () => reply && speak(reply.speech, reply.lang || lang);
-  const goTab = (t) => { setTab(t); window.scrollTo({ top: 0 }); };
+  const scrollTop = () => {
+    if (view.framed && scrollRef.current) scrollRef.current.scrollTo({ top: 0 });
+    else window.scrollTo({ top: 0 });
+  };
+  const goTab = (t) => { setTab(t); scrollTop(); };
+
+  /** Start/stop the mic (sidebar button, floating mic, M / Space shortcut). */
+  const toggleMic = () => {
+    if (!recognitionSupported) { setNotice(ui(lang, 'voiceNotSupported')); return; }
+    if (speech.listening) { speech.stop(); return; }
+    listenTarget.current = 'conversation';
+    if (tab !== 'awaaz') goTab('awaaz');
+    speech.start();
+  };
+  const toggleMicRef = useRef(toggleMic);
+  toggleMicRef.current = toggleMic;
 
   const startVisitFor = (p) => {
     setProfileId(null);
@@ -221,6 +245,19 @@ export default function App() {
     await reload();
   };
 
+  // M or Space (when nothing typeable / pressable is focused) starts or stops the mic
+  const dialogOpenRef = useRef(false);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (shortcutAction(e, { dialogOpen: dialogOpenRef.current }) === 'toggle_mic') {
+        e.preventDefault();
+        toggleMicRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // ------------------------------------------------------------ derived
   const recent = useMemo(() => {
     const items = [
@@ -243,66 +280,138 @@ export default function App() {
   const profile = data.patients.find((p) => p.id === profileId);
   const tapAction = (action) => handle({ action, source: 'tap' });
 
+  dialogOpenRef.current = view.showPopup || !!profile;
+
+  const awaazChildren = (
+    <>
+      {fallback && fallback !== 'yesno' && <Fallback kind={fallback} lang={lang} people={pickPeople} onSend={send} onAction={tapAction} />}
+      {card?.type === 'vaccines' && <VaccineListCard list={card.list} todayISO={todayISO} lang={lang} onClose={() => setCard(null)} />}
+      {card?.type === 'sms' && (
+        <SmsCard
+          reminder={card.reminder} lang={lang} onClose={() => setCard(null)}
+          person={[...data.patients, ...data.children].find((p) => p.id === card.reminder.personId)}
+        />
+      )}
+      {card?.type === 'lastVisit' && <LastVisitCard visit={card.visit} patient={card.patient} lang={lang} onClose={() => setCard(null)} />}
+      {demo && <DemoPanel lang={lang} onSend={handle} offline={forcedOffline} setOffline={setForcedOffline} onReset={resetDemo} />}
+      <p className="px-2 text-center text-xs text-slate-500">{ui(lang, 'disclaimer')}</p>
+    </>
+  );
+  const awaazProps = {
+    lang, speech, recognitionSupported, heard, lowConf, reply, onReplay: replay, draft: chipsDraft,
+    showConfirm: isConfirmMode(conv), onSend: send, highRiskCount,
+    onSeeHighRisk: () => { setRosterFilter('high_risk'); setRosterQuery(''); goTab('mareez'); },
+    recent, patients: data.patients, replyRef,
+  };
+  const sessionProps = {
+    lang, conv, draft: sessionDraft, reply, onReplay: replay, heard, speech, recognitionSupported,
+    onSend: send, onAction: tapAction, patients: data.patients, fallback, online,
+  };
+  const mareez = (
+    <MareezScreen
+      lang={lang} patients={data.patients} visits={data.visits} filter={rosterFilter} setFilter={setRosterFilter}
+      query={rosterQuery} setQuery={setRosterQuery} onVoiceSearch={voiceSearch} searching={searching && speech.listening}
+      interim={speech.interim} onVisit={startVisitFor} onProfile={(p) => setProfileId(p.id)} demo={demo} wide={isWeb}
+    />
+  );
+  const teeka = (
+    <TeekaScreen
+      lang={lang} tab={tab === 'report' ? 'report' : 'vaccines'} setTab={(t) => setTab(t === 'report' ? 'report' : 'teeka')}
+      data={data} reply={reply} onReplay={replay} conv={conv} onSend={send}
+      onAsk={() => send(VACCINE_QUERY)} onMarkGiven={markGiven} onSms={smsSent}
+      onShare={(report) => shareReportViaWhatsApp(report, lang)} onVoiceShare={voiceShare} wide={isWeb}
+    />
+  );
+
   let screen;
-  if (sessionOpen) {
+  if (isWeb) {
+    // ---------------- web layout: two-column Awaaz, grids elsewhere
+    screen = tab === 'awaaz' ? (
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+        <AwaazScreen {...awaazProps} sessionMinimized={false} onOpenSession={() => {}} showRecent={false}>{awaazChildren}</AwaazScreen>
+        <div className="flex flex-col gap-6">
+          {inSession ? (
+            <SessionScreen {...sessionProps} embedded onBack={() => {}} />
+          ) : (
+            <Card className="flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"><MicIcon className="h-6 w-6" /></span>
+              <div>
+                <p className="text-base font-bold text-slate-900">{ui(lang, 'noSessionTitle')}</p>
+                <p className="text-sm text-slate-600">{ui(lang, 'noSessionText')}</p>
+                <p className="mt-1 text-xs text-slate-500">{ui(lang, 'shortcutHint')}</p>
+              </div>
+            </Card>
+          )}
+          <RecentList lang={lang} recent={recent} patients={data.patients} grid />
+        </div>
+      </div>
+    ) : tab === 'mareez' ? mareez : teeka;
+  } else if (sessionOpen) {
     screen = (
-      <SessionScreen
-        lang={lang} conv={conv} draft={sessionDraft} reply={reply} onReplay={replay} heard={heard} speech={speech}
-        recognitionSupported={recognitionSupported} onSend={send} onAction={tapAction}
-        onBack={() => setSessionMin(true)} patients={data.patients} fallback={fallback} online={online}
-      >
+      <SessionScreen {...sessionProps} onBack={() => setSessionMin(true)}>
         {demo && <DemoPanel lang={lang} onSend={handle} offline={forcedOffline} setOffline={setForcedOffline} onReset={resetDemo} />}
       </SessionScreen>
     );
   } else if (tab === 'awaaz') {
     screen = (
-      <AwaazScreen
-        lang={lang} speech={speech} recognitionSupported={recognitionSupported} heard={heard} lowConf={lowConf}
-        reply={reply} onReplay={replay} draft={chipsDraft} showConfirm={isConfirmMode(conv)} onSend={send}
-        highRiskCount={highRiskCount} onSeeHighRisk={() => { setRosterFilter('high_risk'); setRosterQuery(''); goTab('mareez'); }}
-        sessionMinimized={inSession && sessionMin} onOpenSession={() => setSessionMin(false)}
-        recent={recent} patients={data.patients} replyRef={replyRef}
-      >
-        {fallback && fallback !== 'yesno' && <Fallback kind={fallback} lang={lang} people={pickPeople} onSend={send} onAction={tapAction} />}
-        {card?.type === 'vaccines' && <VaccineListCard list={card.list} todayISO={todayISO} lang={lang} onClose={() => setCard(null)} />}
-        {card?.type === 'sms' && (
-          <SmsCard
-            reminder={card.reminder} lang={lang} onClose={() => setCard(null)}
-            person={[...data.patients, ...data.children].find((p) => p.id === card.reminder.personId)}
-          />
-        )}
-        {card?.type === 'lastVisit' && <LastVisitCard visit={card.visit} patient={card.patient} lang={lang} onClose={() => setCard(null)} />}
-        {demo && <DemoPanel lang={lang} onSend={handle} offline={forcedOffline} setOffline={setForcedOffline} onReset={resetDemo} />}
-        <p className="px-2 text-center text-xs text-slate-500">{ui(lang, 'disclaimer')}</p>
+      <AwaazScreen {...awaazProps} sessionMinimized={inSession && sessionMin} onOpenSession={() => setSessionMin(false)}>
+        {awaazChildren}
       </AwaazScreen>
     );
-  } else if (tab === 'mareez') {
-    screen = (
-      <MareezScreen
-        lang={lang} patients={data.patients} visits={data.visits} filter={rosterFilter} setFilter={setRosterFilter}
-        query={rosterQuery} setQuery={setRosterQuery} onVoiceSearch={voiceSearch} searching={searching && speech.listening}
-        interim={speech.interim} onVisit={startVisitFor} onProfile={(p) => setProfileId(p.id)} demo={demo}
-      />
-    );
   } else {
-    screen = (
-      <TeekaScreen
-        lang={lang} tab={tab === 'report' ? 'report' : 'vaccines'} setTab={(t) => setTab(t === 'report' ? 'report' : 'teeka')}
-        data={data} reply={reply} onReplay={replay} conv={conv} onSend={send}
-        onAsk={() => send(VACCINE_QUERY)} onMarkGiven={markGiven} onSms={smsSent}
-        onShare={(report) => shareReportViaWhatsApp(report, lang)} onVoiceShare={voiceShare}
-      />
+    screen = tab === 'mareez' ? mareez : teeka;
+  }
+
+  const noticeEl = notice && (
+    <button type="button" onClick={() => setNotice('')} className="mx-4 mt-3 block w-[calc(100%-2rem)] rounded-xl bg-sky-50 p-3 text-center text-sm font-medium text-sky-900 ring-1 ring-sky-200">
+      {notice}
+    </button>
+  );
+  const viewControl = view.showViewControl
+    ? <ViewControl lang={lang} view={view.view} onChoose={view.choose} onShowNote={view.restoreNote} />
+    : null;
+  const otherView = view.view === 'web' ? 'mobile' : 'web';
+  const profileSheet = profile && (
+    <PatientProfile patient={profile} visits={data.visits} lang={lang} onClose={() => setProfileId(null)} onVisit={startVisitFor} wide={isWeb} />
+  );
+  const dialog = view.showPopup && (
+    <ViewModeDialog lang={lang} onMobile={() => view.choose('mobile')} onWeb={() => view.choose('web')} />
+  );
+
+  // ---------------- web (desktop, "web" view)
+  if (isWeb) {
+    return (
+      <div data-view="web" data-device="desktop" className="flex min-h-screen justify-center">
+        <div className="flex w-full max-w-[1456px]">
+          <Sidebar
+            lang={lang} setLang={setLang} active={tab} onNav={goTab} badges={{ teeka: lateVaccines }}
+            demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing}
+            listening={speech.listening} micDisabled={!recognitionSupported} onMic={toggleMic}
+          >
+            {view.showNote && (
+              <StickyNote lang={lang} view="web" variant="inline" onSwitch={() => view.choose(otherView)} onDismiss={view.dismissNote} />
+            )}
+          </Sidebar>
+          <div className="min-w-0 flex-1">
+            <WebTopBar lang={lang} title={ui(lang, { awaaz: 'navAwaaz', mareez: 'navMareez', teeka: 'navTeeka', report: 'navReport' }[tab])} right={viewControl} />
+            {noticeEl}
+            <main className="mx-auto w-full max-w-[1200px] px-6 py-6">{screen}</main>
+          </div>
+        </div>
+        {profileSheet}
+        {dialog}
+      </div>
     );
   }
 
-  return (
-    <div className="mx-auto min-h-screen max-w-[430px] bg-[#f7fbfa] shadow-2xl shadow-emerald-900/10 min-[431px]:border-x min-[431px]:border-emerald-100">
-      <TopBar lang={lang} setLang={setLang} demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing} />
-      {notice && (
-        <button type="button" onClick={() => setNotice('')} className="mx-4 mt-3 block w-[calc(100%-2rem)] rounded-xl bg-sky-50 p-3 text-center text-sm font-medium text-sky-900 ring-1 ring-sky-200">
-          {notice}
-        </button>
-      )}
+  // ---------------- mobile layout (phone full-screen, or inside the desktop phone frame)
+  const mobileApp = (
+    <>
+      <TopBar
+        lang={lang} setLang={setLang} demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing}
+        extra={viewControl}
+      />
+      {noticeEl}
       <main className={`px-4 pt-4 ${tab === 'awaaz' ? 'pb-28' : 'pb-44'}`}>{screen}</main>
       {tab !== 'awaaz' && <FloatingMic onClick={floatingMic} lang={lang} />}
       <BottomNav
@@ -311,7 +420,29 @@ export default function App() {
         lang={lang}
         badges={{ teeka: lateVaccines }}
       />
-      {profile && <PatientProfile patient={profile} visits={data.visits} lang={lang} onClose={() => setProfileId(null)} onVisit={startVisitFor} />}
+      {profileSheet}
+    </>
+  );
+
+  if (view.framed) {
+    // The transform makes the frame the containing block for position:fixed
+    // children (bottom nav, floating mic, sheets), so they stay inside it.
+    return (
+      <div data-view="mobile" data-device="desktop" className="flex min-h-screen items-center justify-center p-6">
+        <div className="relative h-[min(860px,calc(100vh-3rem))] min-h-[560px] w-[410px] shrink-0 overflow-hidden rounded-[2.75rem] border-[10px] border-white bg-[#f7fbfa] shadow-[0_30px_80px_-20px_rgba(15,118,110,0.35)] ring-1 ring-slate-300 [transform:translateZ(0)]">
+          <div ref={scrollRef} className="h-full overflow-y-auto overscroll-contain">{mobileApp}</div>
+        </div>
+        {view.showNote && (
+          <StickyNote lang={lang} view="mobile" onSwitch={() => view.choose(otherView)} onDismiss={view.dismissNote} />
+        )}
+        {dialog}
+      </div>
+    );
+  }
+
+  return (
+    <div data-view="mobile" data-device="phone" className="mx-auto min-h-screen max-w-[430px] bg-[#f7fbfa] shadow-2xl shadow-emerald-900/10 min-[431px]:border-x min-[431px]:border-emerald-100">
+      {mobileApp}
     </div>
   );
 }

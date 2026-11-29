@@ -73,9 +73,22 @@ function RecentRecord({ e, patient, lang }) {
   );
 }
 
+/** "हाल के रिकॉर्ड (Recent 4)" – used under the mic on phones, in the right column on web. */
+export function RecentList({ lang, recent, patients, grid = false }) {
+  return (
+    <section>
+      <Title lang={lang} k="recent" size="text-lg" className="mb-2 px-1" />
+      {!recent.length && <p className="px-1 text-slate-500">{ui(lang, 'noEntries')}</p>}
+      <ul className={grid ? 'grid grid-cols-1 gap-3 xl:grid-cols-2' : 'flex flex-col gap-3'}>
+        {recent.map((e) => <RecentRecord key={e.id} e={e} lang={lang} patient={patients.find((p) => p.id === (e.patientId || e.personId))} />)}
+      </ul>
+    </section>
+  );
+}
+
 export default function AwaazScreen({
   lang, speech, recognitionSupported, heard, lowConf, reply, onReplay, draft, showConfirm, onSend,
-  highRiskCount, onSeeHighRisk, sessionMinimized, onOpenSession, recent, patients, replyRef, children,
+  highRiskCount, onSeeHighRisk, sessionMinimized, onOpenSession, recent, patients, replyRef, children, showRecent = true,
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -119,13 +132,7 @@ export default function AwaazScreen({
 
       {children}
 
-      <section>
-        <Title lang={lang} k="recent" size="text-lg" className="mb-2 px-1" />
-        {!recent.length && <p className="px-1 text-slate-500">{ui(lang, 'noEntries')}</p>}
-        <ul className="flex flex-col gap-3">
-          {recent.map((e) => <RecentRecord key={e.id} e={e} lang={lang} patient={patients.find((p) => p.id === (e.patientId || e.personId))} />)}
-        </ul>
-      </section>
+      {showRecent && <RecentList lang={lang} recent={recent} patients={patients} />}
     </div>
   );
 }

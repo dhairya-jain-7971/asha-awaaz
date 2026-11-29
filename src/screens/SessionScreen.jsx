@@ -28,7 +28,7 @@ function Field({ label, children }) {
 }
 
 export default function SessionScreen({
-  lang, conv, draft, reply, onReplay, heard, speech, recognitionSupported, onSend, onAction, onBack, patients, fallback, online, children,
+  lang, conv, draft, reply, onReplay, heard, speech, recognitionSupported, onSend, onAction, onBack, patients, fallback, online, children, embedded = false,
 }) {
   const [picking, setPicking] = useState(false);
   const mode = conv.mode;
@@ -45,11 +45,11 @@ export default function SessionScreen({
   return (
     <div className="flex flex-col gap-4">
       {/* header */}
-      <div className="-mx-4 -mt-4 bg-gradient-to-b from-emerald-50 to-transparent px-4 pb-2 pt-3">
+      <div className={embedded ? 'rounded-2xl bg-gradient-to-b from-emerald-50 to-white p-3 ring-1 ring-emerald-100' : '-mx-4 -mt-4 bg-gradient-to-b from-emerald-50 to-transparent px-4 pb-2 pt-3'}>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onBack} aria-label={ui(lang, 'back')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200">
+          {!embedded && <button type="button" onClick={onBack} aria-label={ui(lang, 'back')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow ring-1 ring-slate-200">
             <BackIcon />
-          </button>
+          </button>}
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">{ui(lang, 'sessionActive')}</p>
             <p className="text-lg font-bold text-slate-900">{ui(lang, 'logVisit')}</p>
