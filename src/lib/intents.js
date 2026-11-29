@@ -4,7 +4,7 @@ import { parseMonth, parseSymptoms } from './parse.js';
 
 export const INTENTS = [
   'log_visit', 'confirm_yes', 'confirm_no', 'correct_field', 'ask_due_vaccinations',
-  'ask_last_visit', 'create_reminder', 'generate_report', 'cancel', 'repeat', 'more', 'none', 'unknown',
+  'ask_last_visit', 'create_reminder', 'generate_report', 'share_report', 'cancel', 'repeat', 'more', 'none', 'unknown',
 ];
 
 const k = (list) => list.map((p) => p.split(/\s+/).map(lightKey).join(' '));
@@ -21,6 +21,8 @@ export const WORDS = {
   visitWord: k(['visit', 'bhet', 'mulakat', 'checkup']),
   when: k(['kab', 'kadhi', 'when', 'kitne din']),
   remind: k(['yaad', 'yad', 'remind', 'reminder', 'yaad dila', 'yaad dilana', 'aathvan', 'athvan', 'sms', 'message']),
+  whatsapp: k(['whatsapp', 'whatsap', 'watsapp', 'vatsap', 'votsap', 'vhatsaep', 'vhatsep', 'wa']),
+  send: k(['bhejo', 'bhej do', 'bhejna', 'send', 'share', 'pathva', 'pathav', 'forward']),
   report: k(['report', 'riport', 'hisab', 'hisaab', 'ahwal', 'ahaval', 'summary', 'mahine ka', 'masik']),
 };
 
@@ -58,6 +60,9 @@ export function detectIntent(text, mode = 'idle') {
   }
   if (mode === 'awaiting_more' && hasAny(tokens, WORDS.more)) return { intent: 'more', tokens, rest: [] };
 
+  if (hasAny(tokens, WORDS.whatsapp) || (hasAny(tokens, WORDS.report) && hasAny(tokens, WORDS.send))) {
+    return { intent: 'share_report', tokens, rest: [] };
+  }
   if (hasAny(tokens, WORDS.report)) return { intent: 'generate_report', tokens, rest: [] };
   if (hasAny(tokens, WORDS.remind)) return { intent: 'create_reminder', tokens, rest: [] };
   if (hasAny(tokens, WORDS.lastVisit) || (hasAny(tokens, WORDS.visitWord) && hasAny(tokens, WORDS.when) && !parseBP(tokens))) {

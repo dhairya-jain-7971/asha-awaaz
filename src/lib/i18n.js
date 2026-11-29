@@ -115,6 +115,7 @@ const STRINGS = {
     reminderSaved: () => 'Reminder ban gaya. SMS taiyaar hai.',
     report: (v, h, d) => `Is mahine ${v} visit, ${h} high-risk, ${d} teeke baaki.`,
     idleYes: () => 'Bolo didi, kya likhun?',
+    reportShare: () => 'WhatsApp khol rahi hoon, didi.',
     sms: (n, date, p) => `Namaste ${first(n)} ji, ${date} ${p} hai. Zaroor aaiye. - ASHA didi`,
   },
   mr: {
@@ -152,6 +153,7 @@ const STRINGS = {
     reminderSaved: () => 'Reminder zala. SMS tayar aahe.',
     report: (v, h, d) => `Ya mahinyat ${v} bheti, ${h} high-risk, ${d} lasi baaki.`,
     idleYes: () => 'Bola tai, kay lihu?',
+    reportShare: () => 'WhatsApp ughadte, tai.',
     sms: (n, date, p) => `Namaskar ${first(n)} tai, ${date} ${p} aahe. Nakki ya. - ASHA tai`,
   },
   en: {
@@ -189,6 +191,7 @@ const STRINGS = {
     reminderSaved: () => 'Reminder set. SMS is ready.',
     report: (v, h, d) => `This month: ${v} visits, ${h} high-risk, ${d} vaccines due.`,
     idleYes: () => 'Tell me, didi. What should I record?',
+    reportShare: () => 'Opening WhatsApp, didi.',
     sms: (n, date, p) => `Hello ${first(n)}, ${p} is ${date}. Please come. - ASHA worker`,
   },
 };
@@ -246,4 +249,154 @@ const UI = {
   },
 };
 
-export const ui = (lang, key) => (UI[lang] || UI.hi)[key] ?? UI.en[key] ?? key;
+// ------------------------------------------- redesigned screens (v2 labels)
+// Headings are in Devanagari for Hindi/Marathi; the UI shows the English
+// label underneath as a small subtitle. Function values take parameters.
+const UI2 = {
+  hi: {
+    fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online · ${n} sync बाकी` : 'Online · सब sync'), statusOffline: (n) => `Offline · ${n} बाकी`,
+    navAwaaz: 'आवाज़', navMareez: 'मरीज़', navTeeka: 'टीका', navReport: 'रिपोर्ट',
+    greeting: (name) => `नमस्ते, ${name} दीदी!`, greetingSub: 'बोलिए दीदी, मैं लिख लूँगी',
+    alertHighRisk: (n) => `${n} high-risk मरीज़ों को follow-up चाहिए`, dekho: 'देखो',
+    listeningTitle: 'सुनाई दे रहा है... बोलिए दीदी', idleMic: 'दबाइए और बोलिए', sampleHint: 'जैसे:',
+    liveAudio: 'आपकी आवाज़', confirmBtn: 'सही है ✓', correctBtn: 'ठीक करें', high: 'HIGH',
+    recent: 'हाल के रिकॉर्ड', justNow: 'अभी', minsAgo: (n) => `${n} मिनट पहले`, hoursAgo: (n) => `${n} घंटे पहले`, daysAgo: (n) => `${n} दिन पहले`,
+    statusSavedSynced: 'Sync हो गया', statusPending: 'Sync बाकी', openSession: 'Session खोलो',
+    sessionActive: 'Voice Session चालू', logVisit: 'LOG VISIT', pause: 'Pause: 1.5s', back: 'वापस',
+    heard: 'आवाज़ पहचानी गई', extracted: 'आपकी आवाज़ से निकाला', match: (n) => `${n}% match`,
+    patientL: 'मरीज़', change: 'बदलो', newPatient: 'नया मरीज़', gestation: 'गर्भावस्था', weeks: (n) => `${n} हफ्ते`,
+    signs: 'दिखे लक्षण', redFlag: 'Red Flag', none: 'कोई नहीं', notYet: 'अभी नहीं बताया',
+    riskAlert: 'HIGH-RISK ALERT', riskYes: 'हाँ, High-Risk मार्क करो', riskYesSub: "बोलिए 'हाँ' या दबाइए", riskNo: 'नहीं, Normal रखो', riskNoSub: "बोलिए 'नहीं'",
+    anmAlert: 'ANM supervisor को तुरंत alert जाएगा (simulated)', phcLink: 'PHC Rampur Link', anmRole: 'ANM supervisor',
+    presets: 'शोर के लिए Quick Presets', presetsSub: 'आवाज़ न पहुँचे तो दबाइए', presetNormal: 'Normal', presetBorderline: 'थोड़ा ज़्यादा', presetHigh: 'High',
+    sayYesNo: "बोलिए 'हाँ' या 'नहीं'", saveTitle: 'Save करने से पहले जाँचें',
+    rosterTitle: 'ग्राम रोस्टर', rosterSub: (n, v) => `${v} · ${n} महिलाएं`, statTotal: 'कुल', statHigh: 'High Risk', statDue: 'इस हफ्ते ANC',
+    voiceSearch: 'बोलिए दीदी: किसकी जानकारी चाहिए?', searchFor: (q) => `खोज: "${q}"`, clearSearch: 'हटाओ', noMatch: 'कोई नाम नहीं मिला',
+    filterAll: 'सभी', filterHigh: 'High Risk', filterThird: 'तीसरी तिमाही',
+    age: (n) => `उम्र ${n}`, progress: (p) => `${p}% पूरा`, lastVisitL: 'पिछली visit', nextAnc: 'अगला ANC',
+    statusHigh: 'HIGH RISK', statusNormal: 'Normal · स्वस्थ', statusDueSoon: 'Due soon',
+    noteHigh: (anm) => `ANM ${anm} को सूचित किया गया`, noteDue: 'डिलीवरी करीब: 108 और birth kit तैयार रखें', noteNormal: (d) => `अगला ANC: ${d}`,
+    boliyeVisit: 'बोलिए Visit', profile: 'Profile देखो',
+    reason_high_bp: 'BP ज़्यादा', reason_low_hb: (hb) => `Hb कम (${hb})`, reason_swelling: 'सूजन', reason_bleeding: 'खून आना', reason_reduced_movement: 'हलचल कम',
+    husband: 'पति', phone: 'फ़ोन', hb: 'Hb', flags: 'Red flags', history: 'Visit history', call: 'Call करो',
+    ambulance: 'Ambulance 108', ambulanceSub: 'डिलीवरी करीब है, नंबर तैयार रखें', dial108: 'Dial 108',
+    birthKit: 'Birth Kit Check', kitItems: ['साफ़ कपड़े', 'नया ब्लेड', 'धागा', 'साबुन', 'MCP कार्ड'],
+    referral: 'Referral Form', referralTitle: 'Referral summary (simulated)', referralTo: (phc, anm) => `To: ${phc}, ANM ${anm}`,
+    referralNote: 'सिर्फ़ जानकारी के लिए। जाँच और इलाज ANM/डॉक्टर तय करेंगे।', simulated: 'Simulated: कुछ भेजा नहीं गया',
+    tabVaccines: 'टीका', tabReport: 'मासिक रिपोर्ट', vaccineQuery: 'आज कितना टीका बाकी है?', queryHint: 'दबाइए, जवाब बोलकर सुनाएगी',
+    urgentTitle: 'ज़रूरी टीके', mother: (n) => `माँ: ${n}`, ageWeeks: (n) => `${n} हफ्ते`, ageMonths: (n) => `${n} महीने`, required: 'ज़रूरी टीके',
+    badgeToday: 'आज DUE', badgeLate: (n) => `${n} दिन लेट`, badgeSoon: (n) => `${n} दिन में`,
+    callMother: 'माँ को Call', markGiven: 'दे दिया ✓', confirmGiven: 'पक्का? हाँ ✓', smsSend: 'SMS Reminder', smsSent: 'SMS भेजा ✓',
+    viewDetails: 'Details', hideDetails: 'छुपाओ', dob: 'जन्म', pastVaccines: 'पिछले टीके', noUrgent: 'इस हफ्ते कोई टीका बाकी नहीं',
+    coverage: 'गाँव कवरेज', coverageLine: (c, t) => `${t} में से ${c} बच्चे up to date`,
+    vaccinesGiven: 'टीके दिए', whatsapp: 'WhatsApp पर भेजो', whatsappNote: 'WhatsApp खुलेगा, भेजना आप खुद करेंगी', voiceBar: "बोलिए: 'Report WhatsApp par bhejo'",
+    shareText: (r, v) => `Asha-Awaaz report ${r.period} (${v}): ${r.visitCount} visit, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} teeke baaki, ${r.vaccinesGivenCount} teeke diye.`,
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+  },
+  mr: {
+    fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online · ${n} sync बाकी` : 'Online · सर्व sync'), statusOffline: (n) => `Offline · ${n} बाकी`,
+    navAwaaz: 'आवाज', navMareez: 'रुग्ण', navTeeka: 'लसीकरण', navReport: 'अहवाल',
+    greeting: (name) => `नमस्कार, ${name} ताई!`, greetingSub: 'बोला ताई, मी लिहून घेते',
+    alertHighRisk: (n) => `${n} high-risk रुग्णांना follow-up हवा`, dekho: 'पहा',
+    listeningTitle: 'ऐकत आहे... बोला ताई', idleMic: 'दाबा आणि बोला', sampleHint: 'उदा:',
+    liveAudio: 'तुमचा आवाज', confirmBtn: 'बरोबर ✓', correctBtn: 'दुरुस्त करा', high: 'HIGH',
+    recent: 'अलीकडील नोंदी', justNow: 'आत्ताच', minsAgo: (n) => `${n} मिनिटांपूर्वी`, hoursAgo: (n) => `${n} तासांपूर्वी`, daysAgo: (n) => `${n} दिवसांपूर्वी`,
+    statusSavedSynced: 'Sync झाले', statusPending: 'Sync बाकी', openSession: 'Session उघडा',
+    sessionActive: 'Voice Session चालू', logVisit: 'LOG VISIT', pause: 'Pause: 1.5s', back: 'मागे',
+    heard: 'आवाज ओळखला', extracted: 'तुमच्या आवाजातून काढले', match: (n) => `${n}% match`,
+    patientL: 'रुग्ण', change: 'बदला', newPatient: 'नवीन रुग्ण', gestation: 'गर्भावस्था', weeks: (n) => `${n} आठवडे`,
+    signs: 'दिसलेली लक्षणे', redFlag: 'Red Flag', none: 'काही नाही', notYet: 'अजून सांगितले नाही',
+    riskAlert: 'HIGH-RISK ALERT', riskYes: 'हो, High-Risk मार्क करा', riskYesSub: "बोला 'हो' किंवा दाबा", riskNo: 'नाही, Normal ठेवा', riskNoSub: "बोला 'नाही'",
+    anmAlert: 'ANM supervisor ला लगेच alert जाईल (simulated)', phcLink: 'PHC Rampur Link', anmRole: 'ANM supervisor',
+    presets: 'आवाजासाठी Quick Presets', presetsSub: 'आवाज पोहोचत नसेल तर दाबा', presetNormal: 'Normal', presetBorderline: 'थोडे जास्त', presetHigh: 'High',
+    sayYesNo: "बोला 'हो' किंवा 'नाही'", saveTitle: 'Save करण्यापूर्वी तपासा',
+    rosterTitle: 'गाव रोस्टर', rosterSub: (n, v) => `${v} · ${n} महिला`, statTotal: 'एकूण', statHigh: 'High Risk', statDue: 'या आठवड्यात ANC',
+    voiceSearch: 'बोला ताई: कोणाची माहिती हवी?', searchFor: (q) => `शोध: "${q}"`, clearSearch: 'काढा', noMatch: 'नाव सापडले नाही',
+    filterAll: 'सर्व', filterHigh: 'High Risk', filterThird: 'तिसरी तिमाही',
+    age: (n) => `वय ${n}`, progress: (p) => `${p}% पूर्ण`, lastVisitL: 'शेवटची भेट', nextAnc: 'पुढील ANC',
+    statusHigh: 'HIGH RISK', statusNormal: 'Normal · निरोगी', statusDueSoon: 'Due soon',
+    noteHigh: (anm) => `ANM ${anm} यांना कळवले`, noteDue: 'प्रसूती जवळ: 108 आणि birth kit तयार ठेवा', noteNormal: (d) => `पुढील ANC: ${d}`,
+    boliyeVisit: 'बोला Visit', profile: 'Profile पहा',
+    reason_high_bp: 'BP जास्त', reason_low_hb: (hb) => `Hb कमी (${hb})`, reason_swelling: 'सूज', reason_bleeding: 'रक्तस्राव', reason_reduced_movement: 'हालचाल कमी',
+    husband: 'पती', phone: 'फोन', hb: 'Hb', flags: 'Red flags', history: 'भेटींचा इतिहास', call: 'Call करा',
+    ambulance: 'Ambulance 108', ambulanceSub: 'प्रसूती जवळ आहे, नंबर तयार ठेवा', dial108: 'Dial 108',
+    birthKit: 'Birth Kit Check', kitItems: ['स्वच्छ कपडे', 'नवीन ब्लेड', 'दोरा', 'साबण', 'MCP कार्ड'],
+    referral: 'Referral Form', referralTitle: 'Referral summary (simulated)', referralTo: (phc, anm) => `To: ${phc}, ANM ${anm}`,
+    referralNote: 'फक्त माहितीसाठी. तपासणी व उपचार ANM/डॉक्टर ठरवतील.', simulated: 'Simulated: काहीही पाठवले नाही',
+    tabVaccines: 'लसीकरण', tabReport: 'मासिक अहवाल', vaccineQuery: 'आज किती लसी बाकी आहेत?', queryHint: 'दाबा, उत्तर बोलून सांगेल',
+    urgentTitle: 'तातडीच्या लसी', mother: (n) => `आई: ${n}`, ageWeeks: (n) => `${n} आठवडे`, ageMonths: (n) => `${n} महिने`, required: 'आवश्यक लसी',
+    badgeToday: 'आज DUE', badgeLate: (n) => `${n} दिवस उशीर`, badgeSoon: (n) => `${n} दिवसांत`,
+    callMother: 'आईला Call', markGiven: 'दिली ✓', confirmGiven: 'नक्की? हो ✓', smsSend: 'SMS Reminder', smsSent: 'SMS पाठवला ✓',
+    viewDetails: 'तपशील', hideDetails: 'लपवा', dob: 'जन्म', pastVaccines: 'मागील लसी', noUrgent: 'या आठवड्यात लस बाकी नाही',
+    coverage: 'गाव कव्हरेज', coverageLine: (c, t) => `${t} पैकी ${c} मुले up to date`,
+    vaccinesGiven: 'लसी दिल्या', whatsapp: 'WhatsApp वर पाठवा', whatsappNote: 'WhatsApp उघडेल, पाठवणे तुम्ही कराल', voiceBar: "बोला: 'Report WhatsApp par bhejo'",
+    shareText: (r, v) => `Asha-Awaaz ahwal ${r.period} (${v}): ${r.visitCount} bheti, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} lasi baaki, ${r.vaccinesGivenCount} lasi dilya.`,
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+  },
+  en: {
+    fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online (${n} sync pending)` : 'Online · all synced'), statusOffline: (n) => `Offline (${n} pending)`,
+    navAwaaz: 'Awaaz', navMareez: 'Mareez', navTeeka: 'Teeka', navReport: 'Report',
+    greeting: (name) => `Namaste, ${name} didi!`, greetingSub: "Speak, I'll write it down",
+    alertHighRisk: (n) => `${n} high-risk patients need follow-up`, dekho: 'Dekho',
+    listeningTitle: 'Listening... speak, didi', idleMic: 'Tap and speak', sampleHint: 'e.g.',
+    liveAudio: 'Live Audio', confirmBtn: 'Correct ✓', correctBtn: 'Fix it', high: 'HIGH',
+    recent: 'Recent records', justNow: 'just now', minsAgo: (n) => `${n} min ago`, hoursAgo: (n) => `${n} h ago`, daysAgo: (n) => `${n} days ago`,
+    statusSavedSynced: 'Synced', statusPending: 'Sync pending', openSession: 'Open session',
+    sessionActive: 'Voice Session Active', logVisit: 'LOG VISIT', pause: 'Pause: 1.5s', back: 'Back',
+    heard: 'Heard', extracted: 'Extracted from your voice', match: (n) => `${n}% match`,
+    patientL: 'Patient', change: 'Change', newPatient: 'New patient', gestation: 'Gestation', weeks: (n) => `${n} weeks`,
+    signs: 'Observed signs', redFlag: 'Red Flag', none: 'None', notYet: 'Not said yet',
+    riskAlert: 'HIGH-RISK ALERT', riskYes: 'Haan, mark High-Risk', riskYesSub: "say 'Haan' or tap", riskNo: 'Nahi, keep Normal', riskNoSub: "say 'Nahi'",
+    anmAlert: 'ANM supervisor will be alerted right away (simulated)', phcLink: 'PHC Rampur Link', anmRole: 'ANM supervisor',
+    presets: 'Quick presets for noise', presetsSub: 'Tap if noise blocks your voice', presetNormal: 'Normal', presetBorderline: 'Borderline', presetHigh: 'High',
+    sayYesNo: "Say 'haan' or 'nahi'", saveTitle: 'Check before saving',
+    rosterTitle: 'Gram Roster', rosterSub: (n, v) => `${v} · ${n} women`, statTotal: 'Total', statHigh: 'High Risk', statDue: 'ANC this week',
+    voiceSearch: 'Speak, didi: whose details do you need?', searchFor: (q) => `Search: "${q}"`, clearSearch: 'Clear', noMatch: 'No name matched',
+    filterAll: 'All', filterHigh: 'High Risk', filterThird: '3rd trimester',
+    age: (n) => `Age ${n}`, progress: (p) => `${p}% done`, lastVisitL: 'Last visit', nextAnc: 'Next ANC',
+    statusHigh: 'HIGH RISK', statusNormal: 'Normal · Healthy', statusDueSoon: 'Due soon',
+    noteHigh: (anm) => `ANM ${anm} informed`, noteDue: 'Delivery near: keep 108 and birth kit ready', noteNormal: (d) => `Next ANC: ${d}`,
+    boliyeVisit: 'Speak visit', profile: 'View profile',
+    reason_high_bp: 'High BP', reason_low_hb: (hb) => `Low Hb (${hb})`, reason_swelling: 'Swelling', reason_bleeding: 'Bleeding', reason_reduced_movement: 'Less movement',
+    husband: 'Husband', phone: 'Phone', hb: 'Hb', flags: 'Red flags', history: 'Visit history', call: 'Call',
+    ambulance: 'Ambulance 108', ambulanceSub: 'Delivery is near, keep the number ready', dial108: 'Dial 108',
+    birthKit: 'Birth Kit Check', kitItems: ['Clean cloth', 'New blade', 'Thread', 'Soap', 'MCP card'],
+    referral: 'Referral Form', referralTitle: 'Referral summary (simulated)', referralTo: (phc, anm) => `To: ${phc}, ANM ${anm}`,
+    referralNote: 'For information only. Examination and treatment are decided by the ANM/doctor.', simulated: 'Simulated: nothing was sent',
+    tabVaccines: 'Child Vaccines', tabReport: 'Monthly ANM Report', vaccineQuery: 'How many vaccines are due today?', queryHint: 'Tap, the answer is read aloud',
+    urgentTitle: 'Urgent Due Children', mother: (n) => `Mother: ${n}`, ageWeeks: (n) => `${n} weeks`, ageMonths: (n) => `${n} months`, required: 'Required vaccines',
+    badgeToday: 'DUE TODAY', badgeLate: (n) => `${n} DAYS LATE`, badgeSoon: (n) => `IN ${n} DAYS`,
+    callMother: 'Call mother', markGiven: 'Mark given ✓', confirmGiven: 'Sure? Yes ✓', smsSend: 'SMS Reminder', smsSent: 'SMS Reminder Sent ✓',
+    viewDetails: 'View details', hideDetails: 'Hide', dob: 'Born', pastVaccines: 'Past vaccines', noUrgent: 'No vaccines due this week',
+    coverage: 'Village coverage', coverageLine: (c, t) => `${c} of ${t} children up to date`,
+    vaccinesGiven: 'Vaccines given', whatsapp: 'Send on WhatsApp', whatsappNote: 'Opens WhatsApp; you press send yourself', voiceBar: "Say: 'Report WhatsApp par bhejo'",
+    shareText: (r, v) => `Asha-Awaaz report ${r.period} (${v}): ${r.visitCount} visits, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} vaccines due, ${r.vaccinesGivenCount} given.`,
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+  },
+};
+
+/** Label lookup. Function labels receive the extra arguments. */
+export function ui(lang, key, ...args) {
+  const v = (UI2[lang] || UI2.hi)[key] ?? (UI[lang] || UI.hi)[key] ?? UI2.en[key] ?? UI.en[key];
+  if (v === undefined) return key;
+  return typeof v === 'function' ? v(...args) : v;
+}
+
+/** "BP 140/90 और सूजन, तीसरी तिमाही में" – why the app flags a visit (never a diagnosis). */
+export function riskReasonText(lang, reasons = [], draft = {}, tri = null) {
+  const parts = reasons.map((r) => (r === 'high_bp' && draft.bp ? `BP ${draft.bp.systolic}/${draft.bp.diastolic}` : symptomLabel(lang, r, draft.feet)));
+  const joiner = { hi: ' और ', mr: ' आणि ', en: ' and ' }[lang] || ' + ';
+  const list = parts.join(joiner);
+  if (tri !== 3) return list;
+  return { hi: `${list}, तीसरी तिमाही में`, mr: `${list}, तिसऱ्या तिमाहीत`, en: `${list} reported in 3rd trimester` }[lang] || list;
+}
+
+/** "2 घंटे पहले" */
+export function timeAgo(lang, ts, now = Date.now()) {
+  const mins = Math.max(0, Math.round((now - ts) / 60000));
+  if (mins < 1) return ui(lang, 'justNow');
+  if (mins < 60) return ui(lang, 'minsAgo', mins);
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return ui(lang, 'hoursAgo', hours);
+  return ui(lang, 'daysAgo', Math.round(hours / 24));
+}

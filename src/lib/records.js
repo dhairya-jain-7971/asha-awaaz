@@ -53,8 +53,11 @@ export function buildReport({ patients = [], children = [], visits = [], today =
       highRisk: !!p?.highRisk,
     };
   });
+  let vaccinesGivenCount = 0;
+  for (const c of children) for (const v of c.vaccines || []) if (v.given && v.givenOn?.startsWith(ym)) vaccinesGivenCount++;
   return {
     period: ym,
+    vaccinesGivenCount,
     visitCount: monthVisits.length,
     highRiskCount: highRisk.length,
     highRiskNames: highRisk.map((p) => p.name),
@@ -69,12 +72,16 @@ const csvCell = (v) => {
   return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
+/** wa.me share link (opens WhatsApp with the text pre-filled; the app sends nothing itself). */
+export const whatsappLink = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
 export function reportToCSV(report) {
   const lines = [
     ['Asha-Awaaz monthly report', report.period].map(csvCell).join(','),
     ['Visits', report.visitCount].join(','),
     ['High-risk cases', report.highRiskCount].join(','),
     ['Vaccinations due', report.vaccinesDueCount].join(','),
+    ['Vaccinations given this month', report.vaccinesGivenCount ?? 0].join(','),
     '',
     ['Date', 'Patient', 'Pregnancy month', 'BP', 'Symptoms', 'Flagged', 'High-risk patient'].join(','),
     ...report.rows.map((r) => [r.date, r.name, r.month, r.bp, r.symptoms, r.flagged ? 'yes' : 'no', r.highRisk ? 'yes' : 'no'].map(csvCell).join(',')),

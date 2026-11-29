@@ -59,6 +59,7 @@ function route(state, input, ctx) {
   // tap shortcuts from the quick-action buttons
   if (input.action === 'start_visit') return askField({ ...initialState(), draft: emptyDraft() }, 'name', ctx);
   if (input.action === 'ask_vaccines') return onIdle(state, { intent: 'ask_due_vaccinations', tokens: [] }, '', confidence, ctx);
+  if (input.action === 'share_report') return onIdle(state, { intent: 'share_report', tokens: [] }, '', confidence, ctx);
   if (input.action === 'report') return onIdle(state, { intent: 'generate_report', tokens: [] }, '', confidence, ctx);
 
   if (!text) {
@@ -121,6 +122,11 @@ function onIdle(state, detected, text, confidence, ctx) {
         reply: R('report', [report.visitCount, report.highRiskCount, report.vaccinesDueCount]),
         effects: [{ type: 'showReport', report }],
       };
+    }
+    case 'share_report': {
+      // opens a wa.me share link in the UI; nothing is sent by the app itself
+      const report = buildReport(ctx);
+      return { state: base, reply: R('reportShare'), effects: [{ type: 'shareReport', report }] };
     }
     case 'confirm_yes':
     case 'confirm_no':
