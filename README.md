@@ -37,28 +37,39 @@ Voice input works best in **Chrome** (desktop or Android). In browsers without t
 
 ---
 
+## Screens
+
+| Awaaz (home) | Voice Session | Mareez (roster) | Teeka | ANM Report |
+|---|---|---|---|---|
+| ![Awaaz](docs/screenshots/1-awaaz.png) | ![Voice session](docs/screenshots/2-session-risk.png) | ![Mareez](docs/screenshots/3-mareez.png) | ![Teeka](docs/screenshots/4-teeka.png) | ![Report](docs/screenshots/5-report.png) |
+
+- **Awaaz:** greeting, high-risk alert strip ("Dekho" opens the roster filtered to High Risk), big green mic with waveform rings, the "आपकी आवाज़ (Live Audio)" card with extracted chips, the **सही है ✓ / ठीक करें** buttons (same as saying "haan"/"nahi"), and the 4 most recent records.
+- **Voice Session:** opens on its own while a visit is being logged. Shows the heard sentence, "Extracted from your voice" with a match %, patient, gestation, BP (HIGH badge at 140/90 or above), observed signs with "Red Flag", the high-risk question with two big buttons, the PHC/ANM link card, and **quick BP presets** for when noise stops voice from working.
+- **Mareez:** stat tiles from real data, voice search (fuzzy name matching), filters (Sabhi / High Risk / 3rd trimester), patient cards with pregnancy progress, last visit, next ANC, a status badge, and "Boliye Visit" / "Profile Dekho". The profile shows **Ambulance 108** (tel: link) and a **Birth Kit Check** for 9th-month patients, and a simulated **Referral Form** for high-risk patients.
+- **Teeka / Report:** a voice query card, urgent due children (DUE TODAY / N DAYS LATE / IN N DAYS), Call mother, two-tap **Mark given ✓**, SMS reminder, village coverage %. The Monthly ANM Report has 4 tiles, the visit table, **Download CSV** and **Send on WhatsApp** (opens a `wa.me` link; nothing is sent by the app).
+
+Colours stay calm (white cards on mint/cyan, emerald and teal for actions and normal status, sky for information). **Red is used only for high-risk and overdue items, and amber only for time-critical ones** (due today, delivery near, offline).
+
 ## 2-minute demo script (no microphone needed)
 
-Tap **Demo** in the top-right corner. Every chip goes through the **exact same** parsing and reply pipeline as real speech. Replies are spoken aloud if your device has a speaker.
+Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing and reply pipeline as real speech, and replies are spoken aloud. The chips also appear inside the Voice Session screen.
 
-| # | Tap chip | What you'll see/hear |
-|---|----------|----------------------|
-| 1 | **Sunita Devi, 7th month, BP 140/90, pair mein soojan hai** | Readback: *"Sunita Devi, saatwaan mahina, BP 140 by 90, pair mein soojan. Sahi hai?"* Nothing is saved yet. Big Haan/Nahi buttons appear. |
-| 2 | **nahi, 130** | Only the BP changes: *"… BP 130 by 90 …. Sahi hai?"* |
-| 3 | **haan** | Green **Save hua** tick, then *"BP zyada hai. Isko high-risk mein daalun?"* |
-| 4 | **haan** | Red **HIGH-RISK** badge: *"High-risk mein daal diya. ANM ko batana zaroori hai."* The entry shows at the top of "Pichhli 5 entries" with a sync cloud that turns into a ✓. |
-| 5 | **🔊 Noise test** | A garbled, low-confidence phrase. The app doesn't guess. It asks *"Naam Sunita Devi? Sahi hai?"*, then confirms the BP and month one field at a time. Tap **cancel** to finish. |
-| 6 | **🔀 Mixed-language** | *"Rekha ka checkup kiya, BP one twenty by eighty, paanchwa mahina, sir dard hai"* is parsed correctly. Try **देवनागरी** too (Devanagari script plus Hindi number words). Tap **cancel**. |
-| 7 | **Aaj kiska teeka baaki hai?** | Reads 5 children's names, then *"Aur sunoge?"*. Tap **haan** for the rest. A list card shows overdue items in red. |
-| 8 | **Sunita Devi ki last visit kab thi?** | *"Sunita Devi ki last visit aaj hui thi."* |
-| 9 | **Kal Rekha ko yaad dila dena, ANC checkup hai** → **haan** | Confirms name and date, then shows a simulated SMS preview card. |
-| 10 | **🤫 Silence** twice | *"Sunai nahi diya, dobara bolo."* After two failures, big tap-buttons appear (Visit likho / Teeka baaki / Report). In the visit flow you get a **BP number pad**, **month buttons** or the **patient name list** instead. |
-| 11 | **Is mahine ki report bana do** | Spoken summary plus a report table with **Download CSV**. (The ANM can also open it with the **ANM Report** button.) |
-| 12 | Tick **Offline test**, log another visit, untick it | The sync badge counts pending entries offline and syncs them when you go back online. |
+| # | Do this | What you'll see/hear |
+|---|---------|----------------------|
+| 1 | Chip **Sunita Devi, 7th month, BP 140/90, pair mein soojan hai** | The **Voice Session** opens: heard sentence, extracted fields (97% match), BP **140/90 HIGH**, "pair mein soojan · Red Flag". Spoken readback: *"…Sahi hai?"* Nothing is saved yet. |
+| 2 | Chip **nahi, 130** (or tap the **130/85** preset) | Only the BP changes. Everything else stays. |
+| 3 | **सही है ✓** (or chip **haan**) | "Save हुआ" tick, then the red **HIGH-RISK ALERT** card: *"BP 130/90 और soojan, तीसरी तिमाही में"* and *"BP zyada hai. Isko high-risk mein daalun?"* |
+| 4 | **हाँ, High-Risk मार्क करो** | *"High-risk mein daal diya. ANM ko batana zaroori hai."* Back on home, the record has a red left border and a HIGH-RISK chip, and the sync pill counts pending entries until they sync. |
+| 5 | Chip **🔊 Noise test** | A garbled, low-confidence phrase gets a **41% match** in amber. The app asks *"Naam Sunita Devi? Sahi hai?"* and confirms BP and month one field at a time. Tap **cancel**. |
+| 6 | Chips **🔀 Mixed-language** and **देवनागरी** | Code-mixed English/Hindi numbers and Devanagari script are parsed. Tap **cancel**. |
+| 7 | Chip **🤫 Silence** twice | *"Sunai nahi diya, dobara bolo."* Then big tap-buttons appear (Visit लिखो / टीका बाकी / रिपोर्ट). |
+| 8 | Bottom nav **मरीज़** | Roster: 15 / 3 High Risk / 7 ANC this week. Try the demo search chips (e.g. "Suneeta ki jankari"), the filters, and **Profile देखो** on Nirmala Jadhav (Ambulance 108, Birth Kit Check, Referral Form). |
+| 9 | Bottom nav **टीका**, then tap the voice query card | Reads 5 names, then *"Aur sunoge?"* Use the **सही है ✓** button. On a child card: **दे दिया ✓** → **पक्का? हाँ ✓** updates the data and the coverage %. |
+| 10 | **मासिक रिपोर्ट** tab | Tiles, table, **Download CSV**, **WhatsApp पर भेजो**. The dark voice bar ("Report WhatsApp par bhejo") does the same by voice. |
+| 11 | Chip **Kal Rekha ko yaad dila dena…**, then **haan** | Reminder confirmed, with an SMS preview card. |
+| 12 | Tick **Offline test**, log a visit, untick it | The pill turns amber ("Offline · N बाकी"), then syncs when you go back online. |
 
-Switch language (हिंदी / मराठी / English) at the top. All replies are in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
-
----
+Switch language (हिं / MR / EN) in the top bar. Every label and reply is in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
 
 ## How it works
 
@@ -92,7 +103,11 @@ speech / demo chip / tap button
 | `src/lib/risk.js` + `src/config/risk.json` | Risk thresholds (BP ≥ 140/90) and danger-symptom keywords |
 | `src/config/vocabulary.json` | Local pronunciations ("debi"→"devi", "bipi"→"bp", "riport"→"report") and phonetic rules |
 | `src/lib/i18n.js` | Every reply and label in Hindi, Marathi, English |
-| `src/lib/records.js` | Vaccines due, last visit, monthly report, CSV |
+| `src/lib/records.js` | Vaccines due, last visit, monthly report, CSV, WhatsApp link |
+| `src/lib/roster.js` | Roster stats, filters, fuzzy voice search, pregnancy progress / weeks / trimester |
+| `src/lib/immunization.js` | Due badges, mark-as-given, SMS-sent flag, village coverage % |
+| `src/lib/session.js` | Voice Session helpers: BP quick presets turned into correction text, extraction match %, risk summary |
+| `src/screens/` | Awaaz, Voice Session, Mareez (+ patient profile), Teeka & Report screens |
 | `src/lib/db.js` | IndexedDB storage plus offline sync queue (simulated sync) |
 | `src/hooks/useSpeech.js` | Web Speech API recognition and speechSynthesis |
 | `src/data/seed.js` | 1 village, 15 pregnant women, 10 children, past visits |
@@ -111,7 +126,7 @@ speech / demo chip / tap button
 npm test
 ```
 
-102 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports.
+130 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording.
 
 ---
 
@@ -127,6 +142,15 @@ npm test
 - Marathi replies address her as "tai" (the natural Marathi equivalent). Hindi and English use "didi".
 - Sync is simulated: when the browser is online, queued records are marked synced after a short delay. The SMS is a preview only; nothing is sent.
 - Phone numbers in seed data are masked placeholders. All names are fictional.
+
+- The ASHA worker is called **Kamla** (greeting "नमस्ते, कमला दीदी!"). The example "सुनीता दीदी" from the brief would clash with the patient Sunita Devi. The ANM is **Sangeeta Mishra** at PHC Rampur, used for both the PHC link card and roster notes.
+- Village header: **Rampur Sector 4**. Phone numbers are `+91000000xxxx` placeholders, so tel: links open the dialler but call no one. **Dial 108** uses the real national ambulance number.
+- The "130/85" preset is labelled **"थोड़ा ज़्यादा / Borderline"**, not "Pre-HTN", because the app flags and never names a condition. "Stage ..." labels and "AI analysis" wording are deliberately not used. The extraction card is called "Extracted from your voice".
+- **Match %** on the extraction card = 40% recognition confidence + 40% fuzzy name score + 20% fields filled, minus 10 per field still awaiting confirmation. It indicates how sure the parser is, not a clinical score.
+- Gestational weeks are approximately month x 4.33, and pregnancy progress = weeks / 40. "Near delivery" = 9th month. "3rd trimester" = month 7-9. "ANC this week" = next ANC within 7 days.
+- A child is **up to date** if no vaccine due today or earlier is pending. Coverage % = up-to-date children / all children.
+- **Mark given** needs two taps (**दे दिया ✓**, then **पक्का? हाँ ✓**), so nothing is saved without confirmation. **SMS Reminder** and **Referral Form** are simulated, and **Send on WhatsApp** only opens a `wa.me` share link.
+- No mockup image was attached to the first redesign request, so the layout followed the written spec, then a reference image (`image.png`, not committed). The mockup's defects were fixed: clipped and truncated text, the floating mic covering buttons (the page now has extra bottom padding), photo avatars (replaced by initials), and saturated red/orange everywhere.
 
 ## Known limitations
 

@@ -55,7 +55,11 @@ export default function App() {
   const onlineRef = useRef(online);
   onlineRef.current = online;
 
-  const setLang = (l) => { setLangState(l); writePref('aa.lang', l); };
+  const setLang = (l) => {
+    setLangState(l);
+    writePref('aa.lang', l);
+    setReply((r) => (!r || r.key === 'welcome' ? makeReply(l, 'welcome') : r));
+  };
   const setDemo = (v) => { setDemoState(v || !recognitionSupported); writePref('aa.demo', v ? '1' : '0'); };
 
   const reload = useCallback(async () => {
