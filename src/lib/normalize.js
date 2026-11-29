@@ -118,6 +118,8 @@ const NUM_WORDS = {
   // Marathi
   don: 2, paach: 5, saha: 6, daha: 10, vees: 20, pannas: 50, aishi: 80, ainshi: 80,
   navvad: 90, shambhar: 'x100',
+  // Marathi: एकशे (one hundred) is a single word
+  ekashe: 100, ekshe: 100, ekse: 100,
 };
 // words that are also common non-number words ("bana do", "ke saath")
 const AMBIGUOUS_NUM_WORDS = { do: 2, saath: 60 };
@@ -221,7 +223,8 @@ export const hasPhrase = (tokens, phrase) => findPhrase(tokens, phrase) !== -1;
 export const hasAny = (tokens, phrases) => phrases.some((p) => hasPhrase(tokens, p));
 
 // ----------------------------------------------------------------- BP
-const BP_SEPARATORS = new Set(['/', 'by', 'bata', 'bate', 'over', 'upon', 'ba', 'par', 'on', 'x', 'slash', 'baya'].map(lightKey));
+// बटा (Hindi), बाय (Marathi), by / over (English)
+const BP_SEPARATORS = new Set(['/', 'by', 'bata', 'bate', 'over', 'upon', 'ba', 'par', 'on', 'x', 'slash', 'baya', 'bay', 'baay', 'bai'].map(lightKey));
 const DEFAULT_PLAUSIBLE = { systolicMin: 70, systolicMax: 250, diastolicMin: 40, diastolicMax: 150 };
 
 export function isPlausibleBP(sys, dia, cfg = DEFAULT_PLAUSIBLE) {

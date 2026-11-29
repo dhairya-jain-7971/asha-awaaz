@@ -1,6 +1,7 @@
 // Fuzzy name matching: Levenshtein distance over a phonetic key, so that
 // "Suneeta", "Sunitha" and "सुनीता" all find "Sunita Devi".
 import vocabulary from '../config/vocabulary.json';
+import namesConfig from '../config/names.json';
 import { lightKey, normalizeTokens } from './normalize.js';
 
 const PHONETIC_RULES = vocabulary.phonetic;
@@ -46,15 +47,42 @@ export function similarity(a, b) {
 
 const firstName = (full) => String(full).trim().split(/\s+/)[0];
 
+// Devanagari spellings and variants from config/names.json, transliterated
+// once into the same canonical Roman form the speech text is turned into.
+const ALIASES = new Map(
+  Object.entries(namesConfig.names).map(([latin, v]) => [
+    latin,
+    [...new Set([v.deva, v.mr, ...(v.variants || [])].filter(Boolean).map((a) => normalizeTokens(a).join(' ')).filter(Boolean))],
+  ]),
+);
+export const nameAliases = (name) => ALIASES.get(name) || [];
+
+// Marathi case endings glued to names: रेखाला, सुनीताची, देवींचा, मीनाने …
+const SUFFIXES = ['nchya', 'nchi', 'ncha', 'nche', 'chya', 'chi', 'cha', 'che', 'yanchi', 'la', 'na', 'ne', 'ni', 'nni'].map(lightKey).sort((a, b) => b.length - a.length);
+export function stripSuffix(word) {
+  const w = lightKey(word);
+  for (const suf of SUFFIXES) if (w.length - suf.length >= 3 && w.endsWith(suf)) return w.slice(0, -suf.length);
+  return w;
+}
+
 /**
- * Score one spoken name against one person.
+ * Score one spoken name against one person (Latin name + Devanagari aliases).
  * Full-name match wins; a first-name-only match is slightly discounted.
+ * A Marathi case ending on the last spoken word is ignored.
  */
 export function scoreName(spoken, fullName) {
-  const spokenTokens = String(spoken).trim().split(/\s+/);
-  const full = similarity(spoken, fullName);
-  const first = spokenTokens.length === 1 ? similarity(spoken, firstName(fullName)) * 0.97 : 0;
-  return Math.max(full, first);
+  const words = String(spoken).trim().split(/\s+/);
+  const stripped = [...words.slice(0, -1), stripSuffix(words[words.length - 1])].join(' ');
+  const spokenForms = stripped === words.join(' ') ? [spoken] : [spoken, stripped];
+  const targets = [fullName, ...nameAliases(fullName)];
+  let best = 0;
+  for (const sp of spokenForms) {
+    for (const tg of targets) {
+      best = Math.max(best, similarity(sp, tg));
+      if (words.length === 1) best = Math.max(best, similarity(sp, firstName(tg)) * 0.97);
+    }
+  }
+  return best;
 }
 
 /**
@@ -89,6 +117,19 @@ const NOT_NAME = new Set([
   'garbhvati', 'mahila', 'didi', 'ji', 'remind', 'reminder', 'hafte', 'parso', 'tarikh', 'baki', 'kiska', 'kis',
   'kon', 'kaun', 'kya', 'swelling', 'bleeding', 'movement', 'kam', 'halchal', 'aayi', 'ai', 'hui', 'akhri', 'pichli',
   'udya', 'chi', 'cha', 'la', 'ahe', 'ani', 'with', 'month', 'months', 'patient', 'bai', 'naam', 'nam', 'name',
+  // Hindi / Marathi function words and verbs (as transliterated from Devanagari)
+  'akhiri', 'vizit', 'raha', 'rahi', 'rahe', 'hil', 'hilta', 'hot', 'aahe', 'kami', 'yanchi', 'yanchya', 'kadhi', 'zali',
+  'jhali', 'shevatachi', 'shevtachi', 'bhet', 'karun', 'dya', 'athavan', 'tapasani', 'mahinyacha', 'mahinyat', 'ahaval',
+  'tayar', 'kara', 'karo', 'var', 'par', 'pathava', 'bhejo', 'konache', 'konachi', 'lasikaran', 'payala', 'suj',
+  'satava', 'satavan', 'ho', 'barobar', 'ka', 'bana', 'kisaka', 'kitana', 'kiti', 'rad', 'radd', 'dobara', 'bolie',
+  'boliye', 'punha', 'sanga', 'bola', 'halachal', 'balachi', 'bachche', 'raktasrav', 'dard', 'sir', 'doke', 'dukhi',
+  'bukhar', 'ulti', 'ulati', 'chekap', 'an', 'um', 'umm', 'uh', 'aa', 'hmm', 'ya', 'he', 'tyanchi',
+  // English words that appear around names
+  'whose', 'vaccinations', 'vaccination', 'vaccine', 'vaccines', 'due', 'today', 'when', 'was', 'tomorrow', 'generate',
+  'this', 'send', 'on', 'in', 'feet', 'foot', 'seven', 'seventh', 'over', 'how', 'many', 'say', 'again', 'that',
+  'cancel', 'please', 'whatsapp', 'are', 'what', 'did', 'come', 'her', 'his', 'for', 'at', 'to', 'a', 'an',
+  'pahala', 'pahila', 'dusara', 'dusra', 'tisara', 'tisra', 'chautha', 'panchavan', 'pachava', 'chhatha', 'chatha', 'sahava',
+  'athava', 'nauvan', 'navava', 'mahina', 'mahine', 'mahinyat',
 ].map(lightKey));
 
 export const isNameWord = (tok) => /^[a-z]{2,}$/.test(tok) && !NOT_NAME.has(tok);

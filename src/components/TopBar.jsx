@@ -1,4 +1,4 @@
-import { ui } from '../lib/i18n.js';
+import { ui, localName } from '../lib/i18n.js';
 import { VILLAGE } from '../data/seed.js';
 import { PinIcon, CloudIcon, CloudOffIcon } from './Icons.jsx';
 import { initials } from './ui.jsx';
@@ -21,7 +21,7 @@ export default function TopBar({ lang, setLang, demo, setDemo, pending, online, 
             <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-emerald-700">{ui(lang, 'fieldUnit')}</p>
             <p className="flex items-center gap-0.5 text-[15px] font-bold text-slate-900">
               <PinIcon className="h-4 w-4 shrink-0 text-emerald-600" />
-              <span className="whitespace-nowrap">{VILLAGE.name} {VILLAGE.sector}</span>
+              <span className="whitespace-nowrap">{ui(lang, 'place')}</span>
             </p>
           </div>
         </div>
@@ -44,7 +44,7 @@ export default function TopBar({ lang, setLang, demo, setDemo, pending, online, 
           title={ui(lang, 'avatar')}
           aria-label={`${ui(lang, 'avatar')}: ${VILLAGE.ashaName}`}
         >
-          {initials(VILLAGE.ashaName)}
+          {initials(localName(lang, VILLAGE.ashaName))}
         </span>
         </div>
       </div>

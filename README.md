@@ -2,7 +2,7 @@
 
 **Bolo, likh jayega.** A voice-first record-keeping assistant for ASHA (Accredited Social Health Activist) workers in rural India.
 
-An ASHA didi speaks in everyday Hindi, Marathi or English (mixed freely, e.g. *"Sunita Devi, 7th month, BP 140/90, pair mein soojan hai"*). Asha-Awaaz pulls out the name, pregnancy month, BP and symptoms, reads them back in short simple words, and saves only after she says **"haan"**. It flags possible high-risk cases for the ANM, answers questions ("Aaj kiska teeka baaki hai?"), creates reminders with an SMS preview, and builds the monthly report for the ANM supervisor.
+An ASHA worker speaks in Hindi, Marathi or English, including the usual mix of English words in Hindi or Marathi (e.g. *"सुनीता देवी, सातवां महीना, BP 140/90, पैर में सूजन है"*). Asha-Awaaz pulls out the name, pregnancy month, BP and symptoms, reads them back in short simple words in her language, and saves only after she says **"हाँ" / "हो" / "yes"**. It flags possible high-risk cases for the ANM, answers questions ("आज किसका टीका बाकी है?"), creates reminders with an SMS preview, and builds the monthly report for the ANM supervisor.
 
 - No typing, no long reading: one huge mic button, a large live transcript, the reply in big text with a replay button.
 - Works offline (PWA + IndexedDB) with a "sync pending" counter.
@@ -43,12 +43,34 @@ Voice input works best in **Chrome** (desktop or Android). In browsers without t
 |---|---|---|---|---|
 | ![Awaaz](docs/screenshots/1-awaaz.png) | ![Voice session](docs/screenshots/2-session-risk.png) | ![Mareez](docs/screenshots/3-mareez.png) | ![Teeka](docs/screenshots/4-teeka.png) | ![Report](docs/screenshots/5-report.png) |
 
-- **Awaaz:** greeting, high-risk alert strip ("Dekho" opens the roster filtered to High Risk), big green mic with waveform rings, the "आपकी आवाज़ (Live Audio)" card with extracted chips, the **सही है ✓ / ठीक करें** buttons (same as saying "haan"/"nahi"), and the 4 most recent records.
+- **Awaaz:** greeting, high-risk alert strip ("देखो" / "पहा" / "View" opens the roster filtered to high-risk), big green mic with waveform rings, the "आपकी आवाज़ (Live Audio)" card with extracted chips, the **सही है ✓ / ठीक करें** buttons (same as saying "haan"/"nahi"), and the 4 most recent records.
 - **Voice Session:** opens on its own while a visit is being logged. Shows the heard sentence, "Extracted from your voice" with a match %, patient, gestation, BP (HIGH badge at 140/90 or above), observed signs with "Red Flag", the high-risk question with two big buttons, the PHC/ANM link card, and **quick BP presets** for when noise stops voice from working.
-- **Mareez:** stat tiles from real data, voice search (fuzzy name matching), filters (Sabhi / High Risk / 3rd trimester), patient cards with pregnancy progress, last visit, next ANC, a status badge, and "Boliye Visit" / "Profile Dekho". The profile shows **Ambulance 108** (tel: link) and a **Birth Kit Check** for 9th-month patients, and a simulated **Referral Form** for high-risk patients.
+- **Mareez:** stat tiles from real data, voice search (fuzzy name matching), filters (all / high-risk / 3rd trimester), patient cards with pregnancy progress, last visit, next ANC, a status badge, and "Boliye Visit" / "Profile Dekho". The profile shows **Ambulance 108** (tel: link) and a **Birth Kit Check** for 9th-month patients, and a simulated **Referral Form** for high-risk patients.
 - **Teeka / Report:** a voice query card, urgent due children (DUE TODAY / N DAYS LATE / IN N DAYS), Call mother, two-tap **Mark given ✓**, SMS reminder, village coverage %. The Monthly ANM Report has 4 tiles, the visit table, **Download CSV** and **Send on WhatsApp** (opens a `wa.me` link; nothing is sent by the app).
 
 Colours stay calm (white cards on mint/cyan, emerald and teal for actions and normal status, sky for information). **Red is used only for high-risk and overdue items, and amber only for time-critical ones** (due today, delivery near, offline).
+
+### Languages
+
+Hindi (हिं), Marathi (MR) and English (EN) are three separate languages, end to end:
+
+| | Screen text and spoken replies | Speech recognition / voice | Example reply |
+|---|---|---|---|
+| **हिं** | Devanagari Hindi | `hi-IN` | सुनीता देवी, सातवां महीना, BP 140 बटा 90, पैर में सूजन। सही है? |
+| **MR** | Devanagari Marathi (its own wording, not Hindi copied over) | `mr-IN` | सुनीता देवी, सातवा महिना, BP 140 बाय 90, पायाला सूज. बरोबर आहे का? |
+| **EN** | Plain English with no Hindi words (nav: Voice, Patients, Vaccines, Report) | `en-IN` | Sunita Devi, seventh month, BP 140 over 90, swelling in feet. Is that correct? |
+
+- No Roman-script Hindi or Marathi ("Hinglish") appears anywhere on screen or in speech. Only technical terms stay in Latin script inside Hindi and Marathi: BP, ANC, ANM, PHC, SMS, WhatsApp, CSV, Hb, MCP, and vaccine names. The product name **Asha-Awaaz** and the language switcher labels (हिं / MR / EN) stay the same in every language.
+- In Hindi and Marathi, names, months and dates are shown in Devanagari (सुनीता देवी, 17 नवंबर / 17 नोव्हेंबर). Spellings live in `src/config/names.json`. In English, personal names stay as they are.
+- Numbers are **spoken digit by digit in the reply's language**: "एक चार शून्य बटा नौ शून्य", "एक चार शून्य बाय नऊ शून्य", "one four zero over nine zero".
+- Switching language re-renders the current reply (and the one "say again" repeats) in the new language.
+- **The parser understands all three.** It reads Devanagari script and digits (१४०), Hindi/Marathi/English number words (एक सौ चालीस, एकशे चाळीस, one forty), बटा / बाय / by / over / "/" as BP separators, and month words (सातवां, सातवा, seventh, 7th). It handles symptoms (सूजन / सूज / swelling / edema, खून / रक्तस्राव / bleeding, बच्चा कम हिल रहा / बाळाची हालचाल कमी), yes/no/cancel/repeat in each language, Marathi case endings on names (रेखाला, देवींचा), and relative dates (कल, उद्या, tomorrow, परसों, परवा). It **still accepts Roman-script Hindi**, because real speech recognition and typing can produce it, but the app never shows it.
+
+#### Adding a demo phrase
+
+1. Add an entry to `DEMO` in `src/lib/i18n.js` for **each** of `hi`, `mr` and `en`, with the same `id`: `{ id, text, confidence, tone?, label? }`. `text` is what goes through the pipeline (exactly like speech). `label` is optional (use it when the chip should show a short name instead of the text, like the noise test). `confidence` below 0.6 simulates noisy audio.
+2. If the phrase uses a new word, teach the parser: keywords live in `src/lib/intents.js` (`WORDS`), symptoms in `src/config/risk.json`, local spellings in `src/config/vocabulary.json`, and people's names in `src/config/names.json`. Keywords are written in Roman form; Devanagari input is transliterated before matching.
+3. Run `npm test`. `tests/languages.test.js` checks that every chip has all three languages and that no language leaks into another. Add an `it(...)` there for the new chip's expected intent and fields.
 
 ### Typography
 
@@ -73,20 +95,21 @@ The app is built for phones. On a **phone or any screen under 768px** it always 
 
 Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing and reply pipeline as real speech, and replies are spoken aloud. The chips also appear inside the Voice Session screen.
 
-| # | Do this | What you'll see/hear |
+| # | Do this | What you'll see/hear (Hindi; the other languages behave the same) |
 |---|---------|----------------------|
-| 1 | Chip **Sunita Devi, 7th month, BP 140/90, pair mein soojan hai** | The **Voice Session** opens: heard sentence, extracted fields (97% match), BP **140/90 HIGH**, "pair mein soojan · Red Flag". Spoken readback: *"…Sahi hai?"* Nothing is saved yet. |
-| 2 | Chip **nahi, 130** (or tap the **130/85** preset) | Only the BP changes. Everything else stays. |
-| 3 | **सही है ✓** (or chip **haan**) | "Save हुआ" tick, then the red **HIGH-RISK ALERT** card: *"BP 130/90 और soojan, तीसरी तिमाही में"* and *"BP zyada hai. Isko high-risk mein daalun?"* |
-| 4 | **हाँ, High-Risk मार्क करो** | *"High-risk mein daal diya. ANM ko batana zaroori hai."* Back on home, the record has a red left border and a HIGH-RISK chip, and the sync pill counts pending entries until they sync. |
-| 5 | Chip **🔊 Noise test** | A garbled, low-confidence phrase gets a **41% match** in amber. The app asks *"Naam Sunita Devi? Sahi hai?"* and confirms BP and month one field at a time. Tap **cancel**. |
-| 6 | Chips **🔀 Mixed-language** and **देवनागरी** | Code-mixed English/Hindi numbers and Devanagari script are parsed. Tap **cancel**. |
-| 7 | Chip **🤫 Silence** twice | *"Sunai nahi diya, dobara bolo."* Then big tap-buttons appear (Visit लिखो / टीका बाकी / रिपोर्ट). |
-| 8 | Bottom nav **मरीज़** | Roster: 15 / 3 High Risk / 7 ANC this week. Try the demo search chips (e.g. "Suneeta ki jankari"), the filters, and **Profile देखो** on Nirmala Jadhav (Ambulance 108, Birth Kit Check, Referral Form). |
-| 9 | Bottom nav **टीका**, then tap the voice query card | Reads 5 names, then *"Aur sunoge?"* Use the **सही है ✓** button. On a child card: **दे दिया ✓** → **पक्का? हाँ ✓** updates the data and the coverage %. |
-| 10 | **मासिक रिपोर्ट** tab | Tiles, table, **Download CSV**, **WhatsApp पर भेजो**. The dark voice bar ("Report WhatsApp par bhejo") does the same by voice. |
-| 11 | Chip **Kal Rekha ko yaad dila dena…**, then **haan** | Reminder confirmed, with an SMS preview card. |
-| 12 | Tick **Offline test**, log a visit, untick it | The pill turns amber ("Offline · N बाकी"), then syncs when you go back online. |
+| 1 | Chip **सुनीता देवी, सातवां महीना, BP 140/90, पैर में सूजन है** | The **Voice Session** opens: heard sentence, extracted fields (97% match), BP **140/90 ज़्यादा**, "पैर में सूजन · ख़तरे का संकेत". Spoken: *"सुनीता देवी, सातवां महीना, BP 140 बटा 90, पैर में सूजन। सही है?"* Nothing is saved yet. |
+| 2 | Chip **नहीं, 130** (or tap the **130/85** preset) | Only the BP changes. Everything else stays. |
+| 3 | **सही है ✓** (or chip **हाँ**) | "सेव हुआ" tick, then the red **हाई-रिस्क चेतावनी** card: *"BP 130/90 और सूजन, तीसरी तिमाही में"* and *"BP ज़्यादा है। इसे हाई-रिस्क में डालूँ?"* |
+| 4 | **हाँ, हाई-रिस्क मार्क करो** | *"हाई-रिस्क में डाल दिया। ANM को बताना ज़रूरी है।"* Back on home, the record has a red left border, and the sync pill counts pending entries until they sync. |
+| 5 | Chip **🔊 शोर टेस्ट** | A garbled, low-confidence phrase gets a low **% मेल** in amber. The app asks *"नाम सुनीता देवी? सही है?"* and confirms BP and month one field at a time. Tap **रद्द करो**. |
+| 6 | Chip **🔀 मिली-जुली भाषा** | *"सुनीता देवी का BP 140/90 है और पैर में swelling है"* is parsed (English word inside Hindi). Tap **रद्द करो**. |
+| 7 | Chip **🤫 चुप्पी** twice | *"सुनाई नहीं दिया, दोबारा बोलिए।"* Then big tap-buttons appear (विज़िट लिखो / टीका बाकी / रिपोर्ट). |
+| 8 | Bottom nav **मरीज़** | Roster: 15 / 3 high-risk / 7 ANC this week. Try the search chips (e.g. "सुनीता की जानकारी"), the filters, and **प्रोफ़ाइल देखो** on निर्मला जाधव (एम्बुलेंस 108, बर्थ किट जाँच, रेफ़रल फ़ॉर्म). |
+| 9 | Bottom nav **टीका**, then tap the voice query card | Reads 5 names, then *"और सुनेंगी?"* Use the **सही है ✓** button. On a child card: **लग गया ✓** → **पक्का? हाँ ✓** updates the data and the coverage %. |
+| 10 | **मासिक ANM रिपोर्ट** tab | Tiles, table, **CSV डाउनलोड करें**, **WhatsApp पर भेजो**. The dark voice bar ("रिपोर्ट WhatsApp पर भेजो") does the same by voice. |
+| 11 | Chip **कल रेखा को याद दिला देना, ANC चेकअप है**, then **हाँ** | *"रेखा कुमारी, कल, ANC चेकअप। सही है?"* then an SMS preview card. |
+| 12 | Tick **ऑफ़लाइन टेस्ट**, log a visit, untick it | The pill turns amber ("ऑफ़लाइन · N बाकी"), then syncs when you go back online. |
+| 13 | Switch to **MR**, then **EN** | The chips, screens and voice switch to real Marathi, then plain English (e.g. *"हो"*, *"नाही, 130"*, *"Yes"*, *"No, 130"*). |
 
 On a desktop, pick **Continue with mobile frame** in the first-visit dialog to follow the steps exactly as written. The same Demo chips also work in the web layout, where the Voice Session appears in the right-hand column. Switch language (हिं / MR / EN) in the top bar. Every label and reply is in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
 
@@ -136,8 +159,8 @@ speech / demo chip / tap button
 
 - The mic is requested with `noiseSuppression`, `echoCancellation` and `autoGainControl`. Listening stops after a **1.5 s pause**.
 - If a name is a fuzzy match below 0.85 similarity, or recognition confidence is below 0.6, the app reads back **only that field** and asks to confirm. It never silently guesses a name or BP.
-- Unknown names are confirmed as a new patient (*"Naya naam … Sahi hai?"*) before they are added.
-- "nahi" / "dobara bolo" / "cancel" work at any point. After 2 failed attempts the app shows tap-buttons so she is never stuck.
+- Unknown names are confirmed as a new patient (*"नया नाम … सही है?"* / *"New name: …. Is that correct?"*) before they are added.
+- "नहीं / नाही / no", "दोबारा बोलिए / पुन्हा सांगा / say that again" and "रद्द करो / रद्द करा / cancel" work at any point. After 2 failed attempts the app shows tap-buttons so she is never stuck.
 
 ## Tests
 
@@ -145,7 +168,7 @@ speech / demo chip / tap button
 npm test
 ```
 
-152 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
+232 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
 
 ---
 
@@ -158,7 +181,10 @@ npm test
 - The report covers visits in the current calendar month and the patients currently marked high-risk.
 - High-risk is a **flag for the ANM**, never a diagnosis. Headache, fever and vomiting are recorded but don't trigger the flag. Only BP ≥ 140/90, swelling, bleeding and reduced baby movement do (configurable in `risk.json`).
 - Numbers are spoken digit by digit ("1 4 0 by 9 0") for clarity. On screen they show normally.
-- Marathi replies address her as "tai" (the natural Marathi equivalent). Hindi and English use "didi".
+- Hindi replies address her as "दीदी" and Marathi replies as "ताई" (the natural Marathi equivalent). English replies use no form of address, because "didi" would be a Hindi word in English mode. The greeting uses her name: "Hello, Kamla!".
+- **Headings no longer have English subtitles** in Hindi and Marathi (an earlier version did). Each language now stands alone, as this round of requirements asks.
+- Loanwords that Hindi and Marathi speakers use every day are written in Devanagari (विज़िट, हाई-रिस्क, सिंक, डेमो, रिपोर्ट, प्रोफ़ाइल). Technical abbreviations stay in Latin (BP, ANC, ANM, SMS, WhatsApp). Vaccine names (Pentavalent-3, OPV-1, IPV-2) stay in Latin, as on government cards.
+- Names that are not in `names.json` (e.g. a new patient spoken in English) are shown as spoken.
 - Sync is simulated: when the browser is online, queued records are marked synced after a short delay. The SMS is a preview only; nothing is sent.
 - Phone numbers in seed data are masked placeholders. All names are fictional.
 

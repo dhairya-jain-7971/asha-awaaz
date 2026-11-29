@@ -1,5 +1,5 @@
 // Screen 3: Mareez – the village roster of pregnant women.
-import { ui, monthLabel, shortDate } from '../lib/i18n.js';
+import { ui, monthLabel, shortDate, localName } from '../lib/i18n.js';
 import { filterRoster, rosterStats, progressPercent, weeksFromMonth, patientStatus, isNearDelivery, lastVisitInfo, ROSTER_FILTERS } from '../lib/roster.js';
 import { isHighBP } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
@@ -29,13 +29,13 @@ function PatientCard({ p, visits, lang, onVisit, onProfile, wide }) {
   const tone = STATUS_TONE[status];
   const last = lastVisitInfo(p.id, visits);
   const pct = progressPercent(p.pregnancyMonth);
-  const note = p.highRisk ? ui(lang, 'noteHigh', VILLAGE.anm.split(' ')[0]) : isNearDelivery(p) ? ui(lang, 'noteDue') : ui(lang, 'noteNormal', shortDate(p.nextANC));
+  const note = p.highRisk ? ui(lang, 'noteHigh', localName(lang, VILLAGE.anm.split(' ')[0])) : isNearDelivery(p) ? ui(lang, 'noteDue') : ui(lang, 'noteNormal', shortDate(p.nextANC, lang));
   return (
     <Card as="li" tone={tone} className={wide ? 'flex flex-col transition hover:shadow-lg hover:ring-emerald-200' : ''}>
       <div className="flex items-start gap-3">
-        <Avatar name={p.name} tone={tone === 'normal' ? 'primary' : tone} />
+        <Avatar name={localName(lang, p.name)} tone={tone === 'normal' ? 'primary' : tone} />
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold leading-tight text-slate-900">{p.name}</p>
+          <p className="text-lg font-bold leading-tight text-slate-900">{localName(lang, p.name)}</p>
           <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
         </div>
       </div>
@@ -57,12 +57,12 @@ function PatientCard({ p, visits, lang, onVisit, onProfile, wide }) {
       <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
         <div className="rounded-xl bg-slate-50 p-2">
           <dt className="text-xs text-slate-500">{ui(lang, 'lastVisitL')}</dt>
-          <dd className="font-bold">{last.date ? shortDate(last.date) : '—'}</dd>
+          <dd className="font-bold">{last.date ? shortDate(last.date, lang) : '—'}</dd>
           {last.bp && <dd className={`text-xs font-normal ${isHighBP(last.bp) ? 'text-red-600' : 'text-slate-600'}`}>BP {formatBP(last.bp)}</dd>}
         </div>
         <div className="rounded-xl bg-slate-50 p-2">
           <dt className="text-xs text-slate-500">{ui(lang, 'nextAnc')}</dt>
-          <dd className="flex items-center gap-1 font-bold"><CalendarIcon className="h-4 w-4 text-sky-600" /> {p.nextANC ? shortDate(p.nextANC) : '—'}</dd>
+          <dd className="flex items-center gap-1 font-bold"><CalendarIcon className="h-4 w-4 text-sky-600" /> {p.nextANC ? shortDate(p.nextANC, lang) : '—'}</dd>
         </div>
       </dl>
 
@@ -88,7 +88,7 @@ export default function MareezScreen({
     <div className="flex flex-col gap-4">
       <div className="px-1">
         <Title lang={lang} k="rosterTitle" size="text-2xl" />
-        <p className="mt-0.5 text-sm font-normal text-slate-500">{ui(lang, 'rosterSub', stats.total, VILLAGE.name)}</p>
+        <p className="mt-0.5 text-sm font-normal text-slate-500">{ui(lang, 'rosterSub', stats.total, ui(lang, 'villageName'))}</p>
       </div>
       <div className={`grid grid-cols-3 gap-2 ${wide ? 'max-w-2xl gap-3' : ''}`}>
         <Stat value={stats.total} label={ui(lang, 'statTotal')} tone="primary" />
@@ -104,14 +104,14 @@ export default function MareezScreen({
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white ${searching ? 'animate-pulse bg-teal-600' : 'bg-emerald-600'}`}><MicIcon className="h-5 w-5" /></span>
         <span className="min-w-0 flex-1">
           <span className="block text-base font-medium text-slate-900">{searching ? (interim || ui(lang, 'listening')) : ui(lang, 'voiceSearch')}</span>
-          {lang !== 'en' && <span className="block text-xs uppercase tracking-wide text-slate-400">{ui('en', 'voiceSearchSub')}</span>}
+          <span className="block text-xs text-slate-500">{ui(lang, 'voiceSearchSub')}</span>
         </span>
         <SearchIcon className="h-5 w-5 shrink-0 text-slate-400" />
       </button>
 
       {demo && !query && (
         <div className="flex flex-wrap gap-2">
-          {['Suneeta ki jankari', 'Meena', 'लक्ष्मी'].map((q) => (
+          {ui(lang, 'searchChips').map((q) => (
             <button key={q} type="button" onClick={() => setQuery(q)} className="min-h-[40px] rounded-full bg-cyan-50 px-3 text-sm font-medium text-cyan-800 ring-1 ring-cyan-200">🔎 {q}</button>
           ))}
         </div>

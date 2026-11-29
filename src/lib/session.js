@@ -20,14 +20,14 @@ export const BP_PRESETS = [
  * Turn a preset into the text she would have said, for the current state,
  * or null when a BP doesn't make sense right now.
  *  - BP being asked          -> "BP 120/80"
- *  - full readback / BP check -> "nahi, BP 120/80" (the correction path)
+ *  - full readback / BP check -> "<no>, BP 120/80" (the correction path, in the UI language)
  */
-export function presetInput(preset, state) {
+export function presetInput(preset, state, noWord = 'nahi') {
   const bp = `BP ${preset.bp.systolic}/${preset.bp.diastolic}`;
   if (!state) return null;
   if (state.mode === 'awaiting_missing_field' && state.field === 'bp') return bp;
-  if (state.mode === 'awaiting_confirmation') return `nahi, ${bp}`;
-  if (state.mode === 'awaiting_field_confirmation' && state.field === 'bp') return `nahi, ${bp}`;
+  if (state.mode === 'awaiting_confirmation') return `${noWord}, ${bp}`;
+  if (state.mode === 'awaiting_field_confirmation' && state.field === 'bp') return `${noWord}, ${bp}`;
   return null;
 }
 

@@ -8,11 +8,11 @@ export const LOW_INPUT_CONFIDENCE = 0.6;
 
 const MONTH_WORDS = ['month', 'months', 'mahina', 'mahine', 'mahinya', 'mahinyacha', 'mahinyachi', 'mahin', 'manth'].map(lightKey);
 const ORDINALS = {
-  1: ['pehla', 'pahla', 'pahila', 'pehle', 'first'],
-  2: ['dusra', 'doosra', 'dusre', 'second'],
-  3: ['tisra', 'teesra', 'tisre', 'third'],
+  1: ['pehla', 'pahla', 'pahala', 'pahila', 'pehle', 'first'],
+  2: ['dusra', 'doosra', 'dusara', 'dusre', 'dusare', 'second'],
+  3: ['tisra', 'teesra', 'tisara', 'tisre', 'tisare', 'third'],
   4: ['chautha', 'chotha', 'chauthe', 'fourth'],
-  5: ['panchvan', 'paanchwaan', 'panchva', 'pachva', 'panchve', 'panchavan', 'fifth'],
+  5: ['panchvan', 'paanchwaan', 'panchva', 'pachva', 'panchve', 'panchavan', 'pachava', 'panchava', 'fifth'],
   6: ['chhatha', 'chhata', 'chhathe', 'chhathva', 'chhathavan', 'sahava', 'sixth'],
   7: ['saatwaan', 'satvan', 'satva', 'satve', 'satvi', 'saatvan', 'satava', 'satavan', 'seventh'],
   8: ['aathwaan', 'athvan', 'athva', 'athve', 'athava', 'athavan', 'eighth'],
@@ -46,7 +46,8 @@ export function parseMonth(input, { lenient = false } = {}) {
     if (after) return after;
   }
   // ordinal on its own ("satvan chal raha hai") is still clear
-  for (const t of tokens) if (ORDINAL_LOOKUP.has(t) && t !== 'nava') return ORDINAL_LOOKUP.get(t);
+  // 'nava' = new, 'athavan' = Marathi आठवण (reminder): those count only next to a month word
+  for (const t of tokens) if (ORDINAL_LOOKUP.has(t) && t !== 'nava' && t !== 'athavan') return ORDINAL_LOOKUP.get(t);
   if (lenient) {
     const digit = tokens.find((t) => /^\d$/.test(t) && Number(t) >= 1);
     if (digit) return Number(digit);
@@ -171,9 +172,9 @@ export function parseCorrection(text, current, { patients = [], confidence = 1 }
 // ------------------------------------------------------------- reminders
 const WEEKDAYS = {
   0: ['ravivar', 'itvar', 'raviwar', 'sunday'],
-  1: ['somvar', 'somwar', 'monday'],
-  2: ['mangalvar', 'mangalwar', 'tuesday'],
-  3: ['budhvar', 'budhwar', 'wednesday'],
+  1: ['somvar', 'somwar', 'somavar', 'monday'],
+  2: ['mangalvar', 'mangalwar', 'mangalavar', 'tuesday'],
+  3: ['budhvar', 'budhwar', 'budhavar', 'wednesday'],
   4: ['guruvar', 'guruwar', 'brihaspativar', 'thursday'],
   5: ['shukravar', 'shukrawar', 'friday'],
   6: ['shanivar', 'shaniwar', 'saturday'],
@@ -184,9 +185,9 @@ const addDays = (d, n) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.set
 export function parseDate(input, today = new Date()) {
   const tokens = Array.isArray(input) ? input : normalizeTokens(input);
   const has = (...words) => words.some((w) => tokens.includes(lightKey(w)));
-  if (has('parso', 'parson', 'parva')) return addDays(today, 2);
+  if (has('parso', 'parson', 'parason', 'parva', 'parava') || hasPhrase(tokens, 'day after tomorrow')) return addDays(today, 2);
   if (has('kal', 'kaal', 'tomorrow', 'udya', 'udyaa')) return addDays(today, 1);
-  if (hasPhrase(tokens, 'agle hafte') || hasPhrase(tokens, 'next week') || hasPhrase(tokens, 'pudhchya athavdyat')) return addDays(today, 7);
+  if (['agle hafte', 'agale hafte', 'next week', 'pudhchya athavdyat', 'pudhachya athavadyat'].some((p) => hasPhrase(tokens, p))) return addDays(today, 7);
   if (has('aaj', 'aj', 'today')) return addDays(today, 0);
   for (const [day, words] of Object.entries(WEEKDAYS)) {
     if (words.some((w) => tokens.includes(lightKey(w)))) {

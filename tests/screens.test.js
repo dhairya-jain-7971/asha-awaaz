@@ -119,7 +119,7 @@ describe('voice session helpers', () => {
     const s = riskSummary(draft);
     expect(s).toEqual({ flagged: true, reasons: ['high_bp', 'swelling'], trimester: 3 });
     expect(riskReasonText('en', s.reasons, draft, s.trimester)).toBe('BP 140/90 and swelling reported in 3rd trimester');
-    expect(riskReasonText('hi', s.reasons, draft, s.trimester)).toBe('BP 140/90 और soojan, तीसरी तिमाही में');
+    expect(riskReasonText('hi', s.reasons, draft, s.trimester)).toBe('BP 140/90 और सूजन, तीसरी तिमाही में');
   });
 });
 
@@ -132,7 +132,7 @@ describe('WhatsApp report intent', () => {
   });
   it('creates a share effect, saves nothing', () => {
     const r = handleInput(initialState(), { text: 'Report WhatsApp par bhejo' }, ctx);
-    expect(r.reply.text).toBe('WhatsApp khol rahi hoon, didi.');
+    expect(r.reply.text).toBe('WhatsApp खोल रही हूँ, दीदी।');
     expect(r.effects.map((e) => e.type)).toEqual(['shareReport']);
   });
   it('builds a wa.me link with the summary', () => {

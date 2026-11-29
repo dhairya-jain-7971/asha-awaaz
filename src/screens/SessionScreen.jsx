@@ -1,7 +1,7 @@
 // Screen 2: Voice Session – shown while a visit is being logged.
 // Every button here sends ordinary text into the same conversation pipeline.
 import { useState } from 'react';
-import { ui, monthLabel, symptomLabel, riskReasonText, shortDate } from '../lib/i18n.js';
+import { ui, monthLabel, symptomLabel, riskReasonText, shortDate, localName } from '../lib/i18n.js';
 import { isHighBP, RISK_CONFIG } from '../lib/risk.js';
 import { weeksFromMonth } from '../lib/roster.js';
 import { BP_PRESETS, presetInput, extractionScore, riskSummary } from '../lib/session.js';
@@ -39,7 +39,7 @@ export default function SessionScreen({
   const reasons = riskMode && conv.pendingRisk ? conv.pendingRisk.reasons : risk.reasons;
   const patient = patients.find((p) => p.id === draft?.patientId);
   const high = isHighBP(draft?.bp);
-  const nameText = (n) => (confirmMode ? `nahi, ${n}` : n);
+  const nameText = (n) => (confirmMode ? `${ui(lang, 'noWord')}, ${n}` : n);
   const scoreTone = score >= 85 ? 'primary' : score >= 65 ? 'info' : 'due';
 
   return (
@@ -83,11 +83,11 @@ export default function SessionScreen({
         <Card>
           <Title lang={lang} k="extracted" size="text-base" right={<Badge tone={scoreTone} className="text-sm">{ui(lang, 'match', score)}</Badge>} />
           <div className="mt-3 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-            <Avatar name={draft.name || '?'} tone={patient?.highRisk ? 'risk' : 'primary'} />
+            <Avatar name={localName(lang, draft.name) || '?'} tone={patient?.highRisk ? 'risk' : 'primary'} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg font-bold">{draft.name || ui(lang, 'notYet')}</p>
+              <p className="truncate text-lg font-bold">{localName(lang, draft.name) || ui(lang, 'notYet')}</p>
               <p className="text-sm leading-snug text-slate-500">
-                {patient ? `${ui(lang, 'husband')}: ${patient.husband} · ${ui(lang, 'age', patient.age)}` : draft.name ? ui(lang, 'newPatient') : ''}
+                {patient ? `${ui(lang, 'husband')}: ${localName(lang, patient.husband)} · ${ui(lang, 'age', patient.age)}` : draft.name ? ui(lang, 'newPatient') : ''}
               </p>
             </div>
             {!riskMode && (
@@ -142,10 +142,10 @@ export default function SessionScreen({
           <p className="mt-1 text-base font-normal text-red-900">{riskReasonText(lang, reasons, draft || {}, risk.trimester)}</p>
           <p className="mt-3 rounded-xl bg-white p-3 text-lg font-bold text-slate-900 ring-1 ring-red-100">“{reply?.text}”</p>
           <div className="mt-3 flex flex-col gap-2">
-            <Btn variant="danger" className="min-h-[60px] flex-col !gap-0 text-lg" onClick={() => onSend('haan')}>
+            <Btn variant="danger" className="min-h-[60px] flex-col !gap-0 text-lg" onClick={() => onSend(ui(lang, 'yesWord'))}>
               <span>{ui(lang, 'riskYes')}</span><span className="text-xs font-medium opacity-90">{ui(lang, 'riskYesSub')}</span>
             </Btn>
-            <Btn variant="outline" className="min-h-[60px] flex-col !gap-0 text-lg" onClick={() => onSend('nahi')}>
+            <Btn variant="outline" className="min-h-[60px] flex-col !gap-0 text-lg" onClick={() => onSend(ui(lang, 'noWord'))}>
               <span>{ui(lang, 'riskNo')}</span><span className="text-xs font-medium text-slate-500">{ui(lang, 'riskNoSub')}</span>
             </Btn>
           </div>
@@ -163,7 +163,7 @@ export default function SessionScreen({
           <p className="mt-0.5 text-sm text-slate-500">{ui(lang, 'presetsSub')}</p>
           <div className="mt-3 grid grid-cols-3 gap-2">
             {BP_PRESETS.map((p) => {
-              const text = presetInput(p, conv);
+              const text = presetInput(p, conv, ui(lang, 'noWord'));
               return (
                 <button
                   key={p.id}
@@ -185,9 +185,9 @@ export default function SessionScreen({
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-200"><HeartIcon className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
           <p className="text-xs font-medium uppercase tracking-wide text-sky-700">{ui(lang, 'phcLink')}</p>
-          <p className="text-base font-bold leading-tight">{VILLAGE.anm}</p>
+          <p className="text-base font-bold leading-tight">{localName(lang, VILLAGE.anm)}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-            {ui(lang, 'anmRole')} <Badge tone={online ? 'primary' : 'due'}>{online ? 'Online' : ui(lang, 'offline')}</Badge>
+            {ui(lang, 'anmRole')} <Badge tone={online ? 'primary' : 'due'}>{online ? ui(lang, 'online') : ui(lang, 'offline')}</Badge>
           </p>
         </div>
         <a href={`tel:${VILLAGE.anmPhone}`} aria-label={ui(lang, 'call')} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200">
@@ -196,7 +196,7 @@ export default function SessionScreen({
       </Card>
 
       {draft?.patientId && patient?.nextANC && (
-        <p className="flex items-center justify-center gap-1 text-sm text-slate-500"><CalendarIcon className="h-4 w-4" /> {ui(lang, 'nextAnc')}: {shortDate(patient.nextANC)}</p>
+        <p className="flex items-center justify-center gap-1 text-sm text-slate-500"><CalendarIcon className="h-4 w-4" /> {ui(lang, 'nextAnc')}: {shortDate(patient.nextANC, lang)}</p>
       )}
       {children}
       {reply?.saved && !riskMode && <p className="flex items-center justify-center gap-1 text-sm font-medium text-emerald-700"><CheckIcon className="h-4 w-4" /> {ui(lang, 'saved')}</p>}

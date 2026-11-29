@@ -1,5 +1,5 @@
 // Screen 1: Awaaz (home) – greeting, alert strip, big mic, live audio, recent records.
-import { ui, monthLabel, symptomLabel, timeAgo, purposeLabel, shortDate } from '../lib/i18n.js';
+import { ui, monthLabel, symptomLabel, timeAgo, purposeLabel, shortDate, localName, demoPhrase } from '../lib/i18n.js';
 import { isHighBP } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
 import { VILLAGE } from '../data/seed.js';
@@ -7,7 +7,6 @@ import { Card, Title, Badge, Btn, Waveform } from '../components/ui.jsx';
 import { MicIcon, AlertIcon, CheckIcon, CloudIcon, ChevronIcon, CalendarIcon } from '../components/Icons.jsx';
 import { ReplyCard, ExtractedChips, ConfirmButtons } from '../components/Conversation.jsx';
 
-const SAMPLE = 'Sunita Devi, 7th month, BP 140/90, pair mein soojan';
 
 function BigMic({ listening, level, disabled, onStart, onStop, lang }) {
   return (
@@ -35,7 +34,7 @@ function BigMic({ listening, level, disabled, onStart, onStop, lang }) {
       </div>
       <p className="mt-1 text-center text-xl font-bold text-slate-900">{listening ? ui(lang, 'listeningTitle') : ui(lang, 'idleMic')}</p>
       <Waveform active={listening} level={level} className="mt-1 w-48" />
-      <p className="mt-1 px-4 text-center text-sm text-slate-500">{ui(lang, 'sampleHint')} “{SAMPLE}”</p>
+      <p className="mt-1 px-4 text-center text-sm text-slate-500">{ui(lang, 'sampleHint')} “{demoPhrase(lang, 'visit')}”</p>
     </div>
   );
 }
@@ -49,7 +48,7 @@ function RecentRecord({ e, patient, lang }) {
     <Card as="li" tone={tone} className="!p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate text-lg font-bold text-slate-900">{e.name}</p>
+          <p className="truncate text-lg font-bold text-slate-900">{localName(lang, e.name)}</p>
           {isVisit && e.month ? <p className="text-sm text-slate-500">{monthLabel(lang, e.month)}</p> : null}
         </div>
         <span className="shrink-0 text-xs font-normal text-slate-500">{timeAgo(lang, e.createdAt || Date.now())}</span>
@@ -62,7 +61,7 @@ function RecentRecord({ e, patient, lang }) {
             {risky && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'highRisk')}</Badge>}
           </>
         ) : (
-          <Badge tone="info"><CalendarIcon className="h-3.5 w-3.5" /> {ui(lang, 'reminder')}: {purposeLabel(lang, e.purpose)} · {shortDate(e.date)}</Badge>
+          <Badge tone="info"><CalendarIcon className="h-3.5 w-3.5" /> {ui(lang, 'reminder')}: {purposeLabel(lang, e.purpose)} · {shortDate(e.date, lang)}</Badge>
         )}
       </div>
       <p className={`mt-2 flex items-center gap-1 text-xs font-medium ${e.synced ? 'text-emerald-700' : 'text-sky-700'}`}>
@@ -93,9 +92,8 @@ export default function AwaazScreen({
   return (
     <div className="flex flex-col gap-4">
       <div className="px-1 pt-1">
-        <h1 className="text-[1.7rem] font-bold leading-tight text-slate-900">{ui(lang, 'greeting', lang === 'en' ? VILLAGE.ashaName : VILLAGE.ashaNameHi)}</h1>
+        <h1 className="text-[1.7rem] font-bold leading-tight text-slate-900">{ui(lang, 'greeting', localName(lang, VILLAGE.ashaName))}</h1>
         <p className="text-base text-slate-600">{ui(lang, 'greetingSub')}</p>
-        {lang !== 'en' && <p className="text-xs uppercase tracking-wide text-slate-400">{ui('en', 'greetingSub')}</p>}
       </div>
 
       {highRiskCount > 0 && (
@@ -108,7 +106,7 @@ export default function AwaazScreen({
 
       {!recognitionSupported && (
         <p className="rounded-2xl bg-sky-50 p-3 text-center text-base font-medium text-sky-900 ring-1 ring-sky-200" role="alert">
-          Voice not supported in this browser, use Demo Mode
+          {ui(lang, 'voiceNotSupported')}
         </p>
       )}
 

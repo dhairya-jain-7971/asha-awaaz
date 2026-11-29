@@ -21,15 +21,13 @@ export function Card({ tone, className = '', children, as: Tag = 'section', ...r
   );
 }
 
-/** Devanagari heading with a small English subtitle underneath. */
+/** Section heading, in the selected language only. */
 export function Title({ lang, k, args = [], right, size = 'text-xl', className = '' }) {
   const main = ui(lang, k, ...args);
-  const sub = ui('en', k, ...args);
   return (
     <div className={`flex items-start justify-between gap-2 ${className}`}>
       <div className="min-w-0">
         <h2 className={`${size} font-bold leading-snug text-slate-900`}>{main}</h2>
-        {lang !== 'en' && sub !== main && <p className="text-xs font-normal uppercase tracking-wide text-slate-500">{sub}</p>}
       </div>
       {right}
     </div>

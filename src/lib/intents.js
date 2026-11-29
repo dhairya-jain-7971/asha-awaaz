@@ -10,19 +10,19 @@ export const INTENTS = [
 const k = (list) => list.map((p) => p.split(/\s+/).map(lightKey).join(' '));
 
 export const WORDS = {
-  yes: k(['haan', 'han', 'ha', 'haa', 'hn', 'haanji', 'hanji', 'ji', 'yes', 'ya', 'yeah', 'yep', 'ho', 'hoy', 'hau', 'sahi', 'thik', 'theek', 'ok', 'okay', 'bilkul', 'correct', 'right', 'ekdam', 'barobar', 'save', 'daal', 'dalo', 'kar do']),
+  yes: k(['haan', 'han', 'ha', 'haa', 'hn', 'haanji', 'hanji', 'ji', 'yes', 'yeah', 'yep', 'ho', 'hoy', 'hau', 'sahi', 'thik', 'theek', 'ok', 'okay', 'bilkul', 'correct', 'right', 'ekdam', 'barobar', 'save', 'daal', 'dalo', 'kar do']),
   no: k(['nahi', 'nahin', 'nai', 'na', 'naa', 'no', 'nope', 'nako', 'galat', 'wrong', 'mat', 'naikhe', 'nahi re', 'chuk', 'chukla']),
   cancel: k(['cancel', 'radd', 'rad', 'rehne do', 'rahne do', 'chhodo', 'chodo', 'band karo', 'stop', 'rahu de', 'rahude', 'jane do', 'cancel karo', 'mat karo']),
-  repeat: k(['dobara bolo', 'dubara bolo', 'phir se', 'fir se', 'firse', 'repeat', 'kya bola', 'kya kaha', 'punha sanga', 'parat sanga', 'again', 'phir bolo', 'fir bolo']),
+  repeat: k(['dobara bolo', 'dobara bolie', 'dobara boliye', 'dobara', 'dubara bolo', 'phir se', 'fir se', 'firse', 'repeat', 'kya bola', 'kya kaha', 'punha sanga', 'punha bola', 'parat sanga', 'again', 'say again', 'say that again', 'phir bolo', 'fir bolo']),
   more: k(['aur', 'aur sunao', 'aur batao', 'aage', 'next', 'more', 'ajun', 'aankhi', 'baaki batao']),
-  vaccine: k(['teeka', 'tika', 'vaccine', 'tikakaran', 'lasikaran', 'lasi', 'injection', 'immunization', 'tike', 'teeke']),
-  due: k(['baki', 'baaki', 'due', 'kiska', 'kiske', 'kis', 'kaun', 'kon', 'pending', 'kuna', 'konacha', 'kitne', 'list', 'aaj', 'hai kya', 'kab']),
-  lastVisit: k(['last visit', 'aakhri visit', 'akhri visit', 'pichli visit', 'pichhli visit', 'last bar', 'aakhri bar', 'shevti bhet', 'shevatchi bhet', 'kab aayi', 'kab gayi', 'kab gaye', 'kab mili', 'last checkup']),
+  vaccine: k(['teeka', 'tika', 'vaccine', 'vaccines', 'vaccination', 'vaccinations', 'tikakaran', 'lasikaran', 'lasi', 'injection', 'immunization', 'tike', 'teeke']),
+  due: k(['baki', 'baaki', 'due', 'kiska', 'kisaka', 'kiske', 'kis', 'kaun', 'kon', 'pending', 'kuna', 'konacha', 'konache', 'konachi', 'kitne', 'kitna', 'kitana', 'kiti', 'whose', 'how many', 'list', 'aaj', 'hai kya', 'kab']),
+  lastVisit: k(['last visit', 'aakhri visit', 'akhri visit', 'pichli visit', 'pichhli visit', 'last bar', 'aakhri bar', 'shevti bhet', 'shevatchi bhet', 'shevatachi bhet', 'akhiri visit', 'aakhiri visit', 'kab aayi', 'kab gayi', 'kab gaye', 'kab mili', 'last checkup']),
   visitWord: k(['visit', 'bhet', 'mulakat', 'checkup']),
   when: k(['kab', 'kadhi', 'when', 'kitne din']),
-  remind: k(['yaad', 'yad', 'remind', 'reminder', 'yaad dila', 'yaad dilana', 'aathvan', 'athvan', 'sms', 'message']),
+  remind: k(['yaad', 'yad', 'remind', 'reminder', 'yaad dila', 'yaad dilana', 'aathvan', 'athvan', 'aathavan', 'athavan', 'sms', 'message']),
   whatsapp: k(['whatsapp', 'whatsap', 'watsapp', 'vatsap', 'votsap', 'vhatsaep', 'vhatsep', 'wa']),
-  send: k(['bhejo', 'bhej do', 'bhejna', 'send', 'share', 'pathva', 'pathav', 'forward']),
+  send: k(['bhejo', 'bhej do', 'bhejna', 'send', 'share', 'pathva', 'pathava', 'pathav', 'forward']),
   report: k(['report', 'riport', 'hisab', 'hisaab', 'ahwal', 'ahaval', 'summary', 'mahine ka', 'masik']),
 };
 

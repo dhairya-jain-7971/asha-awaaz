@@ -13,7 +13,7 @@ import { useSpeech, speak, recognitionSupported } from './hooks/useSpeech.js';
 import { handleInput, initialState, fallbackFor } from './lib/conversation.js';
 import { isVisitSession, isConfirmMode } from './lib/session.js';
 import { markVaccineGiven, markSmsSent, dueStatus } from './lib/immunization.js';
-import { reply as makeReply, ui } from './lib/i18n.js';
+import { reply as makeReply, ui, localName, demoPhrase } from './lib/i18n.js';
 import { toISODate, dueVaccinations } from './lib/records.js';
 import { LOW_INPUT_CONFIDENCE } from './lib/parse.js';
 import { VILLAGE } from './data/seed.js';
@@ -29,8 +29,6 @@ const readPref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch 
 const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
 const EMPTY = { patients: [], children: [], visits: [], reminders: [], syncQueue: [] };
-const VACCINE_QUERY = 'Aaj kitna teeka baaki hai?';
-const SHARE_PHRASE = 'Report WhatsApp par bhejo';
 
 export default function App() {
   const [lang, setLangState] = useState(() => readPref('aa.lang', 'hi'));
@@ -67,7 +65,13 @@ export default function App() {
   const setLang = (l) => {
     setLangState(l);
     writePref('aa.lang', l);
-    setReply((r) => (!r || r.key === 'welcome' ? makeReply(l, 'welcome') : r));
+    // re-render the last reply (and the one "dobara bolo" repeats) in the new language
+    const translate = (r) => (r?.src ? makeReply(l, r.src.key, r.src.args, { saved: r.saved, risk: r.risk }) : r);
+    setReply((r) => (r ? translate(r) : makeReply(l, 'welcome')));
+    if (convRef.current.lastReply) {
+      convRef.current = { ...convRef.current, lastReply: translate(convRef.current.lastReply) };
+      setConv(convRef.current);
+    }
   };
   const setDemo = (v) => { setDemoState(v || !recognitionSupported); writePref('aa.demo', v ? '1' : '0'); };
 
@@ -174,7 +178,7 @@ export default function App() {
     onError: (code) => {
       setSearching(false);
       if (code === 'micDenied') { setNotice(ui(lang, 'micDenied')); setDemo(true); }
-      if (code === 'network') setNotice('Speech recognition needs internet. Use Demo Mode / buttons.');
+      if (code === 'network') setNotice(ui(lang, 'networkError'));
     },
   });
 
@@ -202,7 +206,7 @@ export default function App() {
     setProfileId(null);
     convRef.current = initialState();
     goTab('awaaz');
-    handle({ text: p.name, confidence: 1, source: 'tap' });
+    handle({ text: localName(lang, p.name), confidence: 1, source: 'tap' });
   };
 
   const floatingMic = () => {
@@ -229,7 +233,7 @@ export default function App() {
     await reload();
   };
   const voiceShare = () => {
-    if (demo || !recognitionSupported) send(SHARE_PHRASE);
+    if (demo || !recognitionSupported) send(demoPhrase(lang, 'share'));
     else { listenTarget.current = 'conversation'; speech.start(); }
   };
 
@@ -318,7 +322,7 @@ export default function App() {
     <TeekaScreen
       lang={lang} tab={tab === 'report' ? 'report' : 'vaccines'} setTab={(t) => setTab(t === 'report' ? 'report' : 'teeka')}
       data={data} reply={reply} onReplay={replay} conv={conv} onSend={send}
-      onAsk={() => send(VACCINE_QUERY)} onMarkGiven={markGiven} onSms={smsSent}
+      onAsk={() => send(ui(lang, 'vaccineQuery'))} onMarkGiven={markGiven} onSms={smsSent}
       onShare={(report) => shareReportViaWhatsApp(report, lang)} onVoiceShare={voiceShare} wide={isWeb}
     />
   );

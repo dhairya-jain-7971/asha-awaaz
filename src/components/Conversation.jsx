@@ -1,5 +1,5 @@
 // Conversation pieces shared by the Awaaz, Session and Teeka screens.
-import { ui, monthLabel, symptomLabel, shortDate, purposeLabel } from '../lib/i18n.js';
+import { ui, monthLabel, symptomLabel, shortDate, purposeLabel, localName } from '../lib/i18n.js';
 import { isHighBP, RISK_CONFIG } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
 import { Card, Badge, Btn } from './ui.jsx';
@@ -37,7 +37,7 @@ export function ExtractedChips({ draft, lang }) {
   if (!draft) return null;
   const high = isHighBP(draft.bp);
   const chips = [];
-  if (draft.name) chips.push(<Badge key="n" tone="info" className="text-sm">👤 {draft.name}</Badge>);
+  if (draft.name) chips.push(<Badge key="n" tone="info" className="text-sm">👤 {localName(lang, draft.name)}</Badge>);
   if (draft.month) chips.push(<Badge key="m" tone="normal" className="text-sm">{monthLabel(lang, draft.month)}</Badge>);
   if (draft.bp) {
     chips.push(
@@ -58,8 +58,8 @@ export function ExtractedChips({ draft, lang }) {
 export function ConfirmButtons({ onSend, lang }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Btn variant="primary" className="min-h-[56px] text-lg" onClick={() => onSend('haan')}>{ui(lang, 'confirmBtn')}</Btn>
-      <Btn variant="outline" className="min-h-[56px] text-lg" onClick={() => onSend('nahi')}>{ui(lang, 'correctBtn')}</Btn>
+      <Btn variant="primary" className="min-h-[56px] text-lg" onClick={() => onSend(ui(lang, 'yesWord'))}>{ui(lang, 'confirmBtn')}</Btn>
+      <Btn variant="outline" className="min-h-[56px] text-lg" onClick={() => onSend(ui(lang, 'noWord'))}>{ui(lang, 'correctBtn')}</Btn>
     </div>
   );
 }
@@ -81,9 +81,9 @@ function Closable({ title, onClose, lang, children, tone }) {
 export function SmsCard({ reminder, person, onClose, lang }) {
   return (
     <Closable title={ui(lang, 'smsTitle')} onClose={onClose} lang={lang} tone="info">
-      <p className="mb-2 flex items-center gap-1 text-sm font-normal text-slate-600"><SmsIcon className="h-4 w-4" /> To: {reminder.name}{person?.phone || person?.motherPhone ? ` (${person.phone || person.motherPhone})` : ''}</p>
+      <p className="mb-2 flex items-center gap-1 text-sm font-normal text-slate-600"><SmsIcon className="h-4 w-4" /> {ui(lang, 'smsTo')}: {localName(lang, reminder.name)}{person?.phone || person?.motherPhone ? ` (${person.phone || person.motherPhone})` : ''}</p>
       <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-emerald-100 p-3 text-base text-emerald-950 shadow-sm">{reminder.sms}</div>
-      <p className="mt-2 flex items-center justify-end gap-1 text-xs text-slate-500"><CalendarIcon className="h-4 w-4" /> {shortDate(reminder.date)} · {purposeLabel(lang, reminder.purpose)}</p>
+      <p className="mt-2 flex items-center justify-end gap-1 text-xs text-slate-500"><CalendarIcon className="h-4 w-4" /> {shortDate(reminder.date, lang)} · {purposeLabel(lang, reminder.purpose)}</p>
       <p className="mt-2 text-xs text-slate-500">{ui(lang, 'simulated')}</p>
     </Closable>
   );
@@ -91,9 +91,9 @@ export function SmsCard({ reminder, person, onClose, lang }) {
 
 export function LastVisitCard({ visit, patient, onClose, lang }) {
   return (
-    <Closable title={visit.name} onClose={onClose} lang={lang} tone={patient?.highRisk ? 'risk' : 'normal'}>
+    <Closable title={localName(lang, visit.name)} onClose={onClose} lang={lang} tone={patient?.highRisk ? 'risk' : 'normal'}>
       <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-base">
-        <dt className="text-slate-500">{ui(lang, 'date')}</dt><dd className="font-bold">{shortDate(visit.date)}</dd>
+        <dt className="text-slate-500">{ui(lang, 'date')}</dt><dd className="font-bold">{shortDate(visit.date, lang)}</dd>
         <dt className="text-slate-500">BP</dt><dd className="font-bold">{formatBP(visit.bp)}</dd>
         <dt className="text-slate-500">{ui(lang, 'month')}</dt><dd className="font-bold">{monthLabel(lang, visit.month)}</dd>
         <dt className="text-slate-500">{ui(lang, 'symptoms')}</dt><dd className="font-bold">{(visit.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</dd>
@@ -109,10 +109,10 @@ export function VaccineListCard({ list, onClose, lang, todayISO }) {
         {list.map((v) => (
           <li key={v.childId + v.vaccine} className="flex items-start justify-between gap-2 py-2">
             <div className="min-w-0">
-              <p className="font-bold">{v.childName}</p>
+              <p className="font-bold">{localName(lang, v.childName)}</p>
               <p className="text-sm text-slate-600">{v.vaccine}</p>
             </div>
-            <Badge tone={v.due < todayISO ? 'risk' : v.due === todayISO ? 'due' : 'info'}>{shortDate(v.due)}</Badge>
+            <Badge tone={v.due < todayISO ? 'risk' : v.due === todayISO ? 'due' : 'info'}>{shortDate(v.due, lang)}</Badge>
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
 // Web (desktop) layout chrome: left sidebar + slim top bar.
-import { ui } from '../lib/i18n.js';
+import { ui, localName } from '../lib/i18n.js';
 import { VILLAGE } from '../data/seed.js';
 import { MicIcon, UsersIcon, SyringeIcon, DocIcon, PinIcon, CloudIcon, CloudOffIcon } from './Icons.jsx';
 import { initials } from './ui.jsx';
@@ -18,7 +18,7 @@ export function Sidebar({ lang, setLang, active, onNav, badges = {}, demo, setDe
       <div>
         <p className="text-xl font-bold text-emerald-700">Asha-Awaaz</p>
         <p className="mt-1 text-[11px] font-medium uppercase tracking-[0.12em] text-slate-500">{ui(lang, 'fieldUnit')}</p>
-        <p className="flex items-center gap-1 text-sm font-medium text-slate-800"><PinIcon className="h-4 w-4 text-emerald-600" /> {VILLAGE.name} {VILLAGE.sector}</p>
+        <p className="flex items-center gap-1 text-sm font-medium text-slate-800"><PinIcon className="h-4 w-4 text-emerald-600" /> {ui(lang, 'place')}</p>
       </div>
 
       <button
@@ -103,7 +103,7 @@ export function WebTopBar({ lang, title, right }) {
       <div className="flex items-center gap-2">
         {right}
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-teal-400 to-emerald-500 text-sm font-medium text-white" aria-label={`${ui(lang, 'avatar')}: ${VILLAGE.ashaName}`}>
-          {initials(VILLAGE.ashaName)}
+          {initials(localName(lang, VILLAGE.ashaName))}
         </span>
       </div>
     </header>

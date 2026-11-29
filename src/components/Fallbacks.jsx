@@ -1,7 +1,7 @@
 // Large tap-buttons so she is never stuck when voice fails.
 // Every button sends text through the SAME pipeline as speech.
 import { useState } from 'react';
-import { ui, monthLabel } from '../lib/i18n.js';
+import { ui, monthLabel, localName } from '../lib/i18n.js';
 import { BackspaceIcon } from './Icons.jsx';
 import { Card, Btn, Avatar } from './ui.jsx';
 import { ConfirmButtons } from './Conversation.jsx';
@@ -17,11 +17,11 @@ export function NamePicker({ people, onPick, lang }) {
           <button
             key={p.id}
             type="button"
-            onClick={() => onPick(p.name)}
+            onClick={() => onPick(localName(lang, p.name))}
             className="flex min-h-[56px] items-center gap-2 rounded-xl bg-white px-2 text-left text-base font-medium text-slate-900 ring-1 ring-slate-200 active:scale-95"
           >
-            <Avatar name={p.name} size="h-8 w-8 text-xs" tone={p.highRisk ? 'risk' : 'primary'} />
-            <span className="leading-tight">{p.name}</span>
+            <Avatar name={localName(lang, p.name)} size="h-8 w-8 text-xs" tone={p.highRisk ? 'risk' : 'primary'} />
+            <span className="leading-tight">{localName(lang, p.name)}</span>
           </button>
         ))}
       </div>
@@ -75,7 +75,7 @@ export function MonthPicker({ onSend, lang }) {
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'monthTitle')}</h3>
       <div className="grid grid-cols-3 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => (
-          <button key={m} type="button" className="min-h-[64px] rounded-xl bg-slate-50 text-slate-900 ring-1 ring-slate-200 active:scale-95" onClick={() => onSend(`${m} mahina`)}>
+          <button key={m} type="button" className="min-h-[64px] rounded-xl bg-slate-50 text-slate-900 ring-1 ring-slate-200 active:scale-95" onClick={() => onSend(ui(lang, 'monthPhrase', m))}>
             <span className="block text-2xl font-medium">{m}</span>
             <span className="block text-xs font-normal text-slate-500">{monthLabel(lang, m)}</span>
           </button>
@@ -86,9 +86,7 @@ export function MonthPicker({ onSend, lang }) {
 }
 
 export function DatePicker({ onSend, lang }) {
-  const opts = lang === 'mr' ? [['aaj', 'Aaj'], ['udya', 'Udya'], ['parva', 'Parva']]
-    : lang === 'en' ? [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['next week', 'Next week']]
-      : [['aaj', 'Aaj'], ['kal', 'Kal'], ['parso', 'Parso']];
+  const opts = ui(lang, 'quickDates');
   return (
     <div className="grid grid-cols-3 gap-2">
       {opts.map(([v, label]) => <Btn key={v} variant="soft" onClick={() => onSend(v)}>{label}</Btn>)}

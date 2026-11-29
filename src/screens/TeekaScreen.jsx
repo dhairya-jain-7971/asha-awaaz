@@ -1,6 +1,6 @@
 // Screen 4: Teeka (child vaccines) and the Monthly ANM Report.
 import { useState } from 'react';
-import { ui, shortDate, monthLabel, symptomLabel } from '../lib/i18n.js';
+import { ui, shortDate, monthLabel, symptomLabel, localName } from '../lib/i18n.js';
 import { dueVaccinations, buildReport, reportToCSV, whatsappLink } from '../lib/records.js';
 import { dueStatus, childAge, coverage } from '../lib/immunization.js';
 import { VILLAGE } from '../data/seed.js';
@@ -26,21 +26,21 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
   return (
     <Card as="li" tone={tone}>
       <div className="flex items-start gap-3">
-        <Avatar name={child.name} tone={tone === 'info' ? 'info' : tone} />
+        <Avatar name={localName(lang, child.name)} tone={tone === 'info' ? 'info' : tone} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center justify-between gap-1">
-            <p className="text-lg font-bold">{child.name}</p>
+            <p className="text-lg font-bold">{localName(lang, child.name)}</p>
             <DueBadge due={item.due} lang={lang} />
           </div>
           <p className="text-sm text-slate-500">
-            {ui(lang, 'mother', child.motherName)} · {age.unit === 'weeks' ? ui(lang, 'ageWeeks', age.value) : ui(lang, 'ageMonths', age.value)}
+            {ui(lang, 'mother', localName(lang, child.motherName))} · {age.unit === 'weeks' ? ui(lang, 'ageWeeks', age.value) : ui(lang, 'ageMonths', age.value)}
           </p>
         </div>
       </div>
       <div className="mt-3 rounded-xl bg-slate-50 p-3">
         <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{ui(lang, 'required')}</p>
         <p className="text-base font-bold text-slate-900">{item.vaccine}</p>
-        <p className="text-xs text-slate-500">{shortDate(item.due)}</p>
+        <p className="text-xs text-slate-500">{shortDate(item.due, lang)}</p>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2">
         <Btn as="a" href={`tel:${child.motherPhone}`} variant="soft" className="px-2 text-sm"><PhoneIcon className="h-4 w-4" /> {ui(lang, 'callMother')}</Btn>
@@ -58,11 +58,11 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
       </div>
       {open && (
         <div className="mt-3 rounded-xl bg-white p-3 text-sm ring-1 ring-slate-100">
-          <p><span className="text-slate-500">{ui(lang, 'dob')}:</span> <b>{shortDate(child.dob)}</b></p>
+          <p><span className="text-slate-500">{ui(lang, 'dob')}:</span> <b>{shortDate(child.dob, lang)}</b></p>
           <p className="mt-1 text-slate-500">{ui(lang, 'pastVaccines')}:</p>
           <ul className="mt-1 space-y-1">
             {child.vaccines.filter((v) => v.given).map((v) => (
-              <li key={v.name} className="flex items-center gap-1 text-slate-700"><CheckIcon className="h-4 w-4 text-emerald-600" strokeWidth={3} /> {v.name} · {shortDate(v.givenOn)}</li>
+              <li key={v.name} className="flex items-center gap-1 text-slate-700"><CheckIcon className="h-4 w-4 text-emerald-600" strokeWidth={3} /> {v.name} · {shortDate(v.givenOn, lang)}</li>
             ))}
           </ul>
         </div>
@@ -93,7 +93,7 @@ function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms, wide }) {
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"><ShieldIcon className="h-6 w-6" /></span>
           <div className="min-w-0 flex-1">
             <Title lang={lang} k="coverage" size="text-base" />
-            <p className="text-sm text-slate-600">{VILLAGE.name} · {ui(lang, 'coverageLine', cov.covered, cov.total)}</p>
+            <p className="text-sm text-slate-600">{ui(lang, 'villageName')} · {ui(lang, 'coverageLine', cov.covered, cov.total)}</p>
           </div>
           <span className="text-3xl font-bold text-emerald-700">{cov.percent}%</span>
         </div>
@@ -146,7 +146,7 @@ function ReportTab({ lang, data, onShare, onVoice, wide }) {
     <div className="flex flex-col gap-4">
       <div className="px-1">
         <Title lang={lang} k="reportTitle" size="text-xl" />
-        <p className="text-sm font-normal text-slate-500">{report.period} · {VILLAGE.name} {VILLAGE.sector} · ANM {VILLAGE.anm}</p>
+        <p className="text-sm font-normal text-slate-500">{report.period} · {ui(lang, 'place')} · ANM {localName(lang, VILLAGE.anm)}</p>
       </div>
       <div className={wide ? 'grid grid-cols-2 gap-3 lg:grid-cols-4' : 'grid grid-cols-2 gap-2'}>
         {tile(ui(lang, 'visits'), report.visitCount, 'bg-teal-50 text-teal-900 ring-teal-100')}
@@ -156,7 +156,7 @@ function ReportTab({ lang, data, onShare, onVoice, wide }) {
       </div>
       {report.highRiskNames.length > 0 && (
         <p className="flex items-start gap-1.5 rounded-xl bg-red-50 p-3 text-sm text-red-800 ring-1 ring-red-100">
-          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" /><span><b>{ui(lang, 'highRisk')}:</b> {report.highRiskNames.join(', ')}</span>
+          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" /><span><b>{ui(lang, 'highRisk')}:</b> {report.highRiskNames.map((n) => localName(lang, n)).join(', ')}</span>
         </p>
       )}
       <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-100">
@@ -174,8 +174,8 @@ function ReportTab({ lang, data, onShare, onVoice, wide }) {
           <tbody className="divide-y divide-slate-100">
             {report.rows.map((r, i) => (
               <tr key={i} className={`${r.flagged ? 'bg-red-50/50' : ''} ${wide ? 'hover:bg-emerald-50/60' : ''}`}>
-                <td className="whitespace-nowrap px-3 py-2">{shortDate(r.date)}</td>
-                <td className="px-3 py-2 font-normal">{r.name}{r.flagged && <AlertIcon className="ml-1 inline h-3.5 w-3.5 text-red-600" />}</td>
+                <td className="whitespace-nowrap px-3 py-2">{shortDate(r.date, lang)}</td>
+                <td className="px-3 py-2 font-normal">{localName(lang, r.name)}{r.flagged && <AlertIcon className="ml-1 inline h-3.5 w-3.5 text-red-600" />}</td>
                 <td className="whitespace-nowrap px-3 py-2">{r.bp}</td>
                 {wide && <td className="px-3 py-2">{r.month ? monthLabel(lang, r.month) : '—'}</td>}
                 {wide && <td className="px-3 py-2">{r.symptoms ? r.symptoms.split(' ').map((x) => symptomLabel(lang, x)).join(', ') : '—'}</td>}
@@ -204,7 +204,7 @@ function ReportTab({ lang, data, onShare, onVoice, wide }) {
 }
 
 export function shareReportViaWhatsApp(report, lang) {
-  const text = ui(lang, 'shareText', report, `${VILLAGE.name} ${VILLAGE.sector}`);
+  const text = ui(lang, 'shareText', report, ui(lang, 'place'));
   return window.open(whatsappLink(text), '_blank', 'noopener');
 }
 
@@ -223,7 +223,6 @@ export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, 
             className={`min-h-[52px] rounded-xl px-2 text-center leading-tight ${tab === id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600'}`}
           >
             <span className="block text-base font-medium">{ui(lang, k)}</span>
-            {lang !== 'en' && <span className={`block text-[11px] ${tab === id ? 'text-emerald-50' : 'text-slate-400'}`}>{ui('en', k)}</span>}
           </button>
         ))}
       </div>

@@ -1,7 +1,7 @@
 // Patient profile bottom sheet: details, visit history, Ambulance 108,
 // birth-kit checklist and a simulated referral summary. Flags only, no diagnosis.
 import { useState } from 'react';
-import { ui, monthLabel, shortDate, symptomLabel } from '../lib/i18n.js';
+import { ui, monthLabel, shortDate, symptomLabel, localName } from '../lib/i18n.js';
 import { isNearDelivery, weeksFromMonth, progressPercent } from '../lib/roster.js';
 import { isHighBP } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
@@ -29,13 +29,13 @@ function Referral({ p, visits, lang, onClose }) {
     <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200">
         <p className="text-xs font-medium uppercase tracking-wide text-sky-700">{ui(lang, 'referralTitle')}</p>
-        <p className="mt-1 text-sm font-normal text-slate-700">{ui(lang, 'referralTo', VILLAGE.phc, VILLAGE.anm)}</p>
+        <p className="mt-1 text-sm font-normal text-slate-700">{ui(lang, 'referralTo', localName(lang, VILLAGE.phc), localName(lang, VILLAGE.anm))}</p>
       </div>
       <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
-        <Row label={ui(lang, 'patient')}>{p.name}</Row>
+        <Row label={ui(lang, 'patient')}>{localName(lang, p.name)}</Row>
         <Row label={ui(lang, 'age', '').trim()}>{p.age}</Row>
         <Row label={ui(lang, 'month')}>{monthLabel(lang, p.pregnancyMonth)}</Row>
-        <Row label="BP">{last ? `${formatBP(last.bp)} (${shortDate(last.date)})` : '—'}</Row>
+        <Row label="BP">{last ? `${formatBP(last.bp)} (${shortDate(last.date, lang)})` : '—'}</Row>
         <Row label={ui(lang, 'hb')}>{p.hb ?? '—'}</Row>
         <Row label={ui(lang, 'flags')}>
           <span className="flex flex-wrap justify-end gap-1">{(p.riskReasons || []).map((r) => <Badge key={r} tone="risk">{reasonLabel(lang, r, p)}</Badge>)}</span>
@@ -62,13 +62,13 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
   };
 
   return (
-    <div className={`fixed inset-0 z-40 flex justify-center bg-slate-900/40 ${wide ? 'items-center p-6' : 'items-end'}`} role="dialog" aria-modal="true" aria-label={p.name} onClick={onClose}>
+    <div className={`fixed inset-0 z-40 flex justify-center bg-slate-900/40 ${wide ? 'items-center p-6' : 'items-end'}`} role="dialog" aria-modal="true" aria-label={localName(lang, p.name)} onClick={onClose}>
       <div className={`max-h-[90%] w-full overflow-y-auto bg-[#f7fbfa] p-4 pb-8 shadow-2xl ${wide ? 'max-w-xl rounded-3xl' : 'max-w-[430px] rounded-t-3xl'}`} onClick={(e) => e.stopPropagation()}>
         {!wide && <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300" aria-hidden />}
         <div className="mb-3 flex items-start gap-3">
-          <Avatar name={p.name} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
+          <Avatar name={localName(lang, p.name)} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-bold leading-tight">{p.name}</h2>
+            <h2 className="text-xl font-bold leading-tight">{localName(lang, p.name)}</h2>
             <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {p.highRisk && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'statusHigh')}</Badge>}
@@ -102,10 +102,10 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
               </div>
               <ProgressBar percent={progressPercent(p.pregnancyMonth)} />
               <div className="mt-2">
-                <Row label={ui(lang, 'husband')}>{p.husband}</Row>
+                <Row label={ui(lang, 'husband')}>{localName(lang, p.husband)}</Row>
                 <Row label={ui(lang, 'phone')}><a href={`tel:${p.phone}`} className="inline-flex min-h-[44px] items-center gap-1 text-emerald-700"><PhoneIcon className="h-4 w-4" /> {ui(lang, 'call')}</a></Row>
                 <Row label={ui(lang, 'hb')}><span className={p.hb < 9 ? 'text-red-600' : ''}>{p.hb ?? '—'}</span></Row>
-                <Row label={ui(lang, 'nextAnc')}>{p.nextANC ? shortDate(p.nextANC) : '—'}</Row>
+                <Row label={ui(lang, 'nextAnc')}>{p.nextANC ? shortDate(p.nextANC, lang) : '—'}</Row>
               </div>
             </div>
 
@@ -113,7 +113,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
               <div className="rounded-2xl bg-red-50 p-3 ring-1 ring-red-200">
                 <p className="text-sm font-bold text-red-800">{ui(lang, 'flags')}</p>
                 <div className="mt-1 flex flex-wrap gap-1">{(p.riskReasons || []).map((r) => <Badge key={r} tone="risk">{reasonLabel(lang, r, p)}</Badge>)}</div>
-                <p className="mt-2 text-sm text-red-800">{ui(lang, 'noteHigh', VILLAGE.anm.split(' ')[0])}</p>
+                <p className="mt-2 text-sm text-red-800">{ui(lang, 'noteHigh', localName(lang, VILLAGE.anm.split(' ')[0]))}</p>
                 <Btn variant="outline" className="mt-3 w-full" onClick={() => setView('referral')}><DocIcon className="h-5 w-5" /> {ui(lang, 'referral')}</Btn>
               </div>
             )}
@@ -142,7 +142,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
               <ul className="divide-y divide-slate-100">
                 {history.slice(0, 5).map((v) => (
                   <li key={v.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <span className="font-normal">{shortDate(v.date)}</span>
+                    <span className="font-normal">{shortDate(v.date, lang)}</span>
                     <span className={isHighBP(v.bp) ? 'font-bold text-red-600' : 'text-slate-700'}>BP {formatBP(v.bp)}</span>
                     <span className="truncate text-slate-500">{(v.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</span>
                   </li>
