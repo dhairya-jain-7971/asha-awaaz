@@ -1,0 +1,98 @@
+// Local-first storage in IndexedDB (falls back to memory if unavailable).
+// Every write is also added to an offline sync queue; sync is simulated.
+import { buildSeed } from '../data/seed.js';
+
+const DB_NAME = 'asha-awaaz';
+const DB_VERSION = 1;
+export const STORES = ['patients', 'children', 'visits', 'reminders', 'syncQueue', 'meta'];
+
+let dbPromise = null;
+const memory = Object.fromEntries(STORES.map((s) => [s, new Map()]));
+const hasIDB = () => typeof indexedDB !== 'undefined';
+
+function open() {
+  if (!hasIDB()) return Promise.resolve(null);
+  if (!dbPromise) {
+    dbPromise = new Promise((resolve) => {
+      const req = indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        for (const s of STORES) if (!db.objectStoreNames.contains(s)) db.createObjectStore(s, { keyPath: 'id' });
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null); // private mode etc. -> memory
+    });
+  }
+  return dbPromise;
+}
+
+const promisify = (req) => new Promise((res, rej) => { req.onsuccess = () => res(req.result); req.onerror = () => rej(req.error); });
+
+async function tx(store, mode, fn) {
+  const db = await open();
+  if (!db) return fn(null);
+  const t = db.transaction(store, mode);
+  const result = await fn(t.objectStore(store));
+  await new Promise((res, rej) => { t.oncomplete = res; t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); });
+  return result;
+}
+
+export async function getAll(store) {
+  return tx(store, 'readonly', (os) => (os ? promisify(os.getAll()) : [...memory[store].values()]));
+}
+
+export async function putMany(store, items) {
+  return tx(store, 'readwrite', (os) => {
+    for (const it of items) { if (os) os.put(it); else memory[store].set(it.id, it); }
+    return items;
+  });
+}
+
+export const put = (store, item) => putMany(store, [item]).then(() => item);
+
+async function clearStore(store) {
+  return tx(store, 'readwrite', (os) => { if (os) os.clear(); else memory[store].clear(); });
+}
+
+/** Load everything; seed the village on first run. */
+export async function loadAll() {
+  const meta = await getAll('meta');
+  if (!meta.find((m) => m.id === 'seeded')) await seed();
+  const [patients, children, visits, reminders, syncQueue] = await Promise.all(
+    ['patients', 'children', 'visits', 'reminders', 'syncQueue'].map(getAll),
+  );
+  return { patients, children, visits, reminders, syncQueue };
+}
+
+export async function seed() {
+  const data = buildSeed(new Date());
+  await putMany('patients', data.patients);
+  await putMany('children', data.children);
+  await putMany('visits', data.visits);
+  await put('meta', { id: 'seeded', at: Date.now() });
+}
+
+export async function resetAll() {
+  for (const s of STORES) await clearStore(s);
+  await seed();
+}
+
+/** Save a record locally first and queue it for sync. */
+export async function saveAndQueue(store, record, op = 'upsert') {
+  const rec = { ...record, synced: false };
+  await put(store, rec);
+  await put('syncQueue', { id: `q_${store}_${rec.id}_${Date.now()}`, store, recordId: rec.id, op, at: Date.now() });
+  return rec;
+}
+
+/** Simulated sync: mark every queued record as synced and empty the queue. */
+export async function syncNow() {
+  const queue = await getAll('syncQueue');
+  for (const q of queue) {
+    const items = await getAll(q.store);
+    const rec = items.find((x) => x.id === q.recordId);
+    if (rec) await put(q.store, { ...rec, synced: true, syncedAt: Date.now() });
+  }
+  await clearStore('syncQueue');
+  return queue.length;
+}
