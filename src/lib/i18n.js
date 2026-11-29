@@ -254,6 +254,14 @@ const UI = {
 // label underneath as a small subtitle. Function values take parameters.
 const UI2 = {
   hi: {
+    // Devanagari versions of the older labels, so screens don't mix scripts
+    reportTitle: 'महीने की रिपोर्ट', visits: 'Visits', highRiskCases: 'High-risk', vaccinesDue: 'टीके बाकी', date: 'तारीख', patient: 'नाम',
+    month: 'महीना', symptoms: 'लक्षण', downloadCsv: 'Download CSV', saved: 'Save हुआ', replay: 'फिर सुनो', tapToTalk: 'दबाइए और बोलिए',
+    listening: 'सुन रही हूँ…', stop: 'रुको', noEntries: 'अभी कोई रिकॉर्ड नहीं', demoTitle: 'Demo: phrase दबाइए (mic की ज़रूरत नहीं)',
+    offline: 'Offline', vaccineList: 'टीका सूची', smsTitle: 'SMS preview (simulated)', namesTitle: 'नाम चुनिए', bpTitle: 'BP चुनिए',
+    monthTitle: 'महीना चुनिए', quickVisit: 'Visit लिखो', quickVaccine: 'टीका बाकी', quickReport: 'रिपोर्ट', noiseNote: 'कम भरोसा',
+    reminder: 'Reminder', disclaimer: 'यह app इलाज नहीं बताता। सिर्फ़ ANM को सूचना के लिए।', micDenied: 'Mic की permission दीजिए, दीदी।',
+    voiceNotSupported: 'इस browser में voice नहीं चलेगा, Demo Mode चलाइए।', close: 'बंद करो', ok: 'ठीक',
     fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online · ${n} sync बाकी` : 'Online · सब sync'), statusOffline: (n) => `Offline · ${n} बाकी`,
     navAwaaz: 'आवाज़', navMareez: 'मरीज़', navTeeka: 'टीका', navReport: 'रिपोर्ट',
     greeting: (name) => `नमस्ते, ${name} दीदी!`, greetingSub: 'बोलिए दीदी, मैं लिख लूँगी',
@@ -291,9 +299,16 @@ const UI2 = {
     coverage: 'गाँव कवरेज', coverageLine: (c, t) => `${t} में से ${c} बच्चे up to date`,
     vaccinesGiven: 'टीके दिए', whatsapp: 'WhatsApp पर भेजो', whatsappNote: 'WhatsApp खुलेगा, भेजना आप खुद करेंगी', voiceBar: "बोलिए: 'Report WhatsApp par bhejo'",
     shareText: (r, v) => `Asha-Awaaz report ${r.period} (${v}): ${r.visitCount} visit, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} teeke baaki, ${r.vaccinesGivenCount} teeke diye.`,
-    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile', resetDemo: 'Demo data reset करो', voiceSearchSub: 'आवाज़ से खोज',
   },
   mr: {
+    reportTitle: 'मासिक अहवाल', visits: 'भेटी', highRiskCases: 'High-risk', vaccinesDue: 'लसी बाकी', date: 'तारीख', patient: 'नाव',
+    month: 'महिना', symptoms: 'लक्षणे', downloadCsv: 'Download CSV', saved: 'Save झाले', replay: 'पुन्हा ऐका', tapToTalk: 'दाबा आणि बोला',
+    listening: 'ऐकत आहे…', stop: 'थांबा', noEntries: 'अजून नोंद नाही', demoTitle: 'Demo: वाक्य दाबा (mic नको)',
+    offline: 'Offline', vaccineList: 'लस यादी', smsTitle: 'SMS preview (simulated)', namesTitle: 'नाव निवडा', bpTitle: 'BP निवडा',
+    monthTitle: 'महिना निवडा', quickVisit: 'भेट लिहा', quickVaccine: 'लसी बाकी', quickReport: 'अहवाल', noiseNote: 'कमी खात्री',
+    reminder: 'Reminder', disclaimer: 'हा app उपचार सांगत नाही. फक्त ANM ला सूचना.', micDenied: 'Mic ची परवानगी द्या, ताई.',
+    voiceNotSupported: 'या browser मध्ये voice चालत नाही, Demo Mode वापरा.', close: 'बंद करा', ok: 'ठीक',
     fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online · ${n} sync बाकी` : 'Online · सर्व sync'), statusOffline: (n) => `Offline · ${n} बाकी`,
     navAwaaz: 'आवाज', navMareez: 'रुग्ण', navTeeka: 'लसीकरण', navReport: 'अहवाल',
     greeting: (name) => `नमस्कार, ${name} ताई!`, greetingSub: 'बोला ताई, मी लिहून घेते',
@@ -331,7 +346,7 @@ const UI2 = {
     coverage: 'गाव कव्हरेज', coverageLine: (c, t) => `${t} पैकी ${c} मुले up to date`,
     vaccinesGiven: 'लसी दिल्या', whatsapp: 'WhatsApp वर पाठवा', whatsappNote: 'WhatsApp उघडेल, पाठवणे तुम्ही कराल', voiceBar: "बोला: 'Report WhatsApp par bhejo'",
     shareText: (r, v) => `Asha-Awaaz ahwal ${r.period} (${v}): ${r.visitCount} bheti, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} lasi baaki, ${r.vaccinesGivenCount} lasi dilya.`,
-    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile', resetDemo: 'Demo data reset करा', voiceSearchSub: 'आवाजाने शोध',
   },
   en: {
     fieldUnit: 'ASHA FIELD UNIT', statusOnline: (n) => (n ? `Online (${n} sync pending)` : 'Online · all synced'), statusOffline: (n) => `Offline (${n} pending)`,
@@ -371,7 +386,7 @@ const UI2 = {
     coverage: 'Village coverage', coverageLine: (c, t) => `${c} of ${t} children up to date`,
     vaccinesGiven: 'Vaccines given', whatsapp: 'Send on WhatsApp', whatsappNote: 'Opens WhatsApp; you press send yourself', voiceBar: "Say: 'Report WhatsApp par bhejo'",
     shareText: (r, v) => `Asha-Awaaz report ${r.period} (${v}): ${r.visitCount} visits, ${r.highRiskCount} high-risk, ${r.vaccinesDueCount} vaccines due, ${r.vaccinesGivenCount} given.`,
-    demoOpen: 'Demo phrases', avatar: 'ASHA profile',
+    demoOpen: 'Demo phrases', avatar: 'ASHA profile', resetDemo: 'Reset demo data', voiceSearchSub: 'Voice search',
   },
 };
 

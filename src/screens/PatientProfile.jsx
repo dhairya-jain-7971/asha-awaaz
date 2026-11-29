@@ -1,0 +1,159 @@
+// Patient profile bottom sheet: details, visit history, Ambulance 108,
+// birth-kit checklist and a simulated referral summary. Flags only, no diagnosis.
+import { useState } from 'react';
+import { ui, monthLabel, shortDate, symptomLabel } from '../lib/i18n.js';
+import { isNearDelivery, weeksFromMonth, progressPercent } from '../lib/roster.js';
+import { isHighBP } from '../lib/risk.js';
+import { formatBP } from '../lib/normalize.js';
+import { VILLAGE } from '../data/seed.js';
+import { Badge, Btn, Avatar, ProgressBar } from '../components/ui.jsx';
+import { CloseIcon, PhoneIcon, AmbulanceIcon, DocIcon, AlertIcon, MicIcon, CheckIcon } from '../components/Icons.jsx';
+import { reasonLabel } from './MareezScreen.jsx';
+
+const kitKey = (id) => `aa.kit.${id}`;
+const readKit = (id) => { try { return JSON.parse(localStorage.getItem(kitKey(id)) || '[]'); } catch { return []; } };
+const writeKit = (id, v) => { try { localStorage.setItem(kitKey(id), JSON.stringify(v)); } catch { /* ignore */ } };
+
+function Row({ label, children }) {
+  return (
+    <div className="flex items-center justify-between gap-3 border-b border-slate-100 py-2 last:border-0">
+      <span className="text-sm text-slate-500">{label}</span>
+      <span className="text-right font-bold text-slate-900">{children}</span>
+    </div>
+  );
+}
+
+function Referral({ p, visits, lang, onClose }) {
+  const last = visits.filter((v) => v.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date))[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200">
+        <p className="text-xs font-bold uppercase tracking-wide text-sky-700">{ui(lang, 'referralTitle')}</p>
+        <p className="mt-1 text-sm font-semibold text-slate-700">{ui(lang, 'referralTo', VILLAGE.phc, VILLAGE.anm)}</p>
+      </div>
+      <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
+        <Row label={ui(lang, 'patient')}>{p.name}</Row>
+        <Row label={ui(lang, 'age', '').trim()}>{p.age}</Row>
+        <Row label={ui(lang, 'month')}>{monthLabel(lang, p.pregnancyMonth)}</Row>
+        <Row label="BP">{last ? `${formatBP(last.bp)} (${shortDate(last.date)})` : '—'}</Row>
+        <Row label={ui(lang, 'hb')}>{p.hb ?? '—'}</Row>
+        <Row label={ui(lang, 'flags')}>
+          <span className="flex flex-wrap justify-end gap-1">{(p.riskReasons || []).map((r) => <Badge key={r} tone="risk">{reasonLabel(lang, r, p)}</Badge>)}</span>
+        </Row>
+        <Row label={ui(lang, 'symptoms')}>{last?.symptoms?.length ? last.symptoms.map((s) => symptomLabel(lang, s)).join(', ') : '—'}</Row>
+      </div>
+      <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{ui(lang, 'referralNote')}</p>
+      <p className="text-center text-xs font-semibold text-slate-500">{ui(lang, 'simulated')}</p>
+      <Btn variant="outline" onClick={onClose}>{ui(lang, 'back')}</Btn>
+    </div>
+  );
+}
+
+export default function PatientProfile({ patient: p, visits, lang, onClose, onVisit }) {
+  const [view, setView] = useState('profile');
+  const [kit, setKit] = useState(() => readKit(p.id));
+  const near = isNearDelivery(p);
+  const history = visits.filter((v) => v.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date));
+  const items = ui(lang, 'kitItems');
+  const toggle = (i) => {
+    const next = kit.includes(i) ? kit.filter((x) => x !== i) : [...kit, i];
+    setKit(next);
+    writeKit(p.id, next);
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-slate-900/40" role="dialog" aria-modal="true" aria-label={p.name} onClick={onClose}>
+      <div className="max-h-[90vh] w-full max-w-[430px] overflow-y-auto rounded-t-3xl bg-[#f7fbfa] p-4 pb-8 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300" aria-hidden />
+        <div className="mb-3 flex items-start gap-3">
+          <Avatar name={p.name} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
+          <div className="min-w-0 flex-1">
+            <h2 className="text-xl font-extrabold leading-tight">{p.name}</h2>
+            <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {p.highRisk && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'statusHigh')}</Badge>}
+              {near && <Badge tone="due">{ui(lang, 'statusDueSoon')}</Badge>}
+              {!p.highRisk && !near && <Badge tone="normal">{ui(lang, 'statusNormal')}</Badge>}
+            </div>
+          </div>
+          <button type="button" onClick={onClose} aria-label={ui(lang, 'close')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200">
+            <CloseIcon />
+          </button>
+        </div>
+
+        {view === 'referral' ? <Referral p={p} visits={visits} lang={lang} onClose={() => setView('profile')} /> : (
+          <div className="flex flex-col gap-3">
+            {near && (
+              <div className="rounded-2xl bg-amber-50 p-3 ring-1 ring-amber-200">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-amber-700 ring-1 ring-amber-200"><AmbulanceIcon className="h-6 w-6" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-amber-900">{ui(lang, 'ambulance')}</p>
+                    <p className="text-sm text-amber-800">{ui(lang, 'ambulanceSub')}</p>
+                  </div>
+                </div>
+                <Btn as="a" href="tel:108" variant="amber" className="mt-3 w-full text-lg"><PhoneIcon className="h-5 w-5" /> {ui(lang, 'dial108')}</Btn>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
+              <div className="mb-1 flex justify-between text-xs font-semibold text-slate-500">
+                <span>~{ui(lang, 'weeks', weeksFromMonth(p.pregnancyMonth))}</span><span>{ui(lang, 'progress', progressPercent(p.pregnancyMonth))}</span>
+              </div>
+              <ProgressBar percent={progressPercent(p.pregnancyMonth)} />
+              <div className="mt-2">
+                <Row label={ui(lang, 'husband')}>{p.husband}</Row>
+                <Row label={ui(lang, 'phone')}><a href={`tel:${p.phone}`} className="inline-flex min-h-[44px] items-center gap-1 text-emerald-700"><PhoneIcon className="h-4 w-4" /> {ui(lang, 'call')}</a></Row>
+                <Row label={ui(lang, 'hb')}><span className={p.hb < 9 ? 'text-red-600' : ''}>{p.hb ?? '—'}</span></Row>
+                <Row label={ui(lang, 'nextAnc')}>{p.nextANC ? shortDate(p.nextANC) : '—'}</Row>
+              </div>
+            </div>
+
+            {p.highRisk && (
+              <div className="rounded-2xl bg-red-50 p-3 ring-1 ring-red-200">
+                <p className="text-sm font-bold text-red-800">{ui(lang, 'flags')}</p>
+                <div className="mt-1 flex flex-wrap gap-1">{(p.riskReasons || []).map((r) => <Badge key={r} tone="risk">{reasonLabel(lang, r, p)}</Badge>)}</div>
+                <p className="mt-2 text-sm text-red-800">{ui(lang, 'noteHigh', VILLAGE.anm.split(' ')[0])}</p>
+                <Btn variant="outline" className="mt-3 w-full" onClick={() => setView('referral')}><DocIcon className="h-5 w-5" /> {ui(lang, 'referral')}</Btn>
+              </div>
+            )}
+
+            {near && (
+              <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
+                <p className="mb-2 font-bold">{ui(lang, 'birthKit')} <span className="text-sm font-semibold text-slate-500">({kit.length}/{items.length})</span></p>
+                <ul className="grid grid-cols-1 gap-1">
+                  {items.map((it, i) => (
+                    <li key={it}>
+                      <button type="button" onClick={() => toggle(i)} aria-pressed={kit.includes(i)} className="flex min-h-[48px] w-full items-center gap-3 rounded-xl px-2 text-left hover:bg-slate-50">
+                        <span className={`flex h-7 w-7 items-center justify-center rounded-lg ring-2 ${kit.includes(i) ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white ring-slate-300'}`}>
+                          {kit.includes(i) && <CheckIcon className="h-4 w-4" strokeWidth={3} />}
+                        </span>
+                        <span className="text-base font-semibold">{it}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
+              <p className="mb-1 font-bold">{ui(lang, 'history')}</p>
+              {!history.length && <p className="text-sm text-slate-500">—</p>}
+              <ul className="divide-y divide-slate-100">
+                {history.slice(0, 5).map((v) => (
+                  <li key={v.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                    <span className="font-semibold">{shortDate(v.date)}</span>
+                    <span className={isHighBP(v.bp) ? 'font-bold text-red-600' : 'text-slate-700'}>BP {formatBP(v.bp)}</span>
+                    <span className="truncate text-slate-500">{(v.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <Btn variant="primary" className="w-full text-lg" onClick={() => onVisit(p)}><MicIcon className="h-5 w-5" /> {ui(lang, 'boliyeVisit')}</Btn>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

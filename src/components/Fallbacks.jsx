@@ -3,26 +3,25 @@
 import { useState } from 'react';
 import { ui, monthLabel } from '../lib/i18n.js';
 import { BackspaceIcon } from './Icons.jsx';
+import { Card, Btn, Avatar } from './ui.jsx';
+import { ConfirmButtons } from './Conversation.jsx';
 
-const big = 'min-h-[56px] rounded-xl text-xl font-bold shadow active:scale-95 transition';
+const key = 'min-h-[56px] rounded-xl text-2xl font-bold transition active:scale-95';
 
-export function YesNo({ onSend, lang }) {
-  return (
-    <div className="grid grid-cols-2 gap-3">
-      <button type="button" className={`${big} bg-green-700 text-white`} onClick={() => onSend('haan')}>✓ {ui(lang, 'yes')}</button>
-      <button type="button" className={`${big} bg-red-700 text-white`} onClick={() => onSend('nahi')}>✗ {ui(lang, 'no')}</button>
-    </div>
-  );
-}
-
-export function NamePicker({ people, onSend, lang }) {
+export function NamePicker({ people, onPick, lang }) {
   return (
     <div>
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'namesTitle')}</h3>
       <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1">
         {people.map((p) => (
-          <button key={p.id} type="button" className={`${big} border-2 border-gray-800 bg-white px-2 text-lg text-gray-900`} onClick={() => onSend(p.name)}>
-            {p.name}
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => onPick(p.name)}
+            className="flex min-h-[56px] items-center gap-2 rounded-xl bg-white px-2 text-left text-base font-bold text-slate-900 ring-1 ring-slate-200 active:scale-95"
+          >
+            <Avatar name={p.name} size="h-8 w-8 text-xs" tone={p.highRisk ? 'risk' : 'primary'} />
+            <span className="leading-tight">{p.name}</span>
           </button>
         ))}
       </div>
@@ -46,8 +45,8 @@ export function BPPad({ onSend, lang }) {
     if (part === 'dia' && dia.length >= 2) onSend(`BP ${sys}/${dia}`);
   };
   const box = (active, v, ph) => (
-    <span className={`inline-block min-w-[4.5rem] rounded-lg border-4 px-2 text-center ${active ? 'border-saffron-600 bg-orange-50' : 'border-gray-300'}`}>
-      {v || <span className="text-gray-300">{ph}</span>}
+    <span className={`inline-block min-w-[5rem] rounded-xl border-2 px-2 py-1 text-center ${active ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200 bg-white'}`}>
+      {v || <span className="text-slate-300">{ph}</span>}
     </span>
   );
   return (
@@ -55,16 +54,16 @@ export function BPPad({ onSend, lang }) {
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'bpTitle')}</h3>
       <div className="mb-3 flex items-center justify-center gap-2 text-4xl font-extrabold" aria-live="polite">
         <button type="button" onClick={() => setPart('sys')}>{box(part === 'sys', sys, '140')}</button>
-        <span>/</span>
+        <span className="text-slate-400">/</span>
         <button type="button" onClick={() => setPart('dia')}>{box(part === 'dia', dia, '90')}</button>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
-          <button key={d} type="button" className={`${big} bg-gray-100 text-3xl text-gray-900`} onClick={() => press(d)}>{d}</button>
+          <button key={d} type="button" className={`${key} bg-slate-50 text-slate-900 ring-1 ring-slate-200`} onClick={() => press(d)}>{d}</button>
         ))}
-        <button type="button" aria-label="Backspace" className={`${big} flex items-center justify-center bg-gray-300 text-gray-900`} onClick={back}><BackspaceIcon /></button>
-        <button type="button" className={`${big} bg-gray-100 text-3xl text-gray-900`} onClick={() => press('0')}>0</button>
-        <button type="button" className={`${big} bg-green-700 text-white`} onClick={next}>{part === 'sys' ? '→' : ui(lang, 'ok')}</button>
+        <button type="button" aria-label="Backspace" className={`${key} flex items-center justify-center bg-slate-100 text-slate-700`} onClick={back}><BackspaceIcon className="h-7 w-7" /></button>
+        <button type="button" className={`${key} bg-slate-50 text-slate-900 ring-1 ring-slate-200`} onClick={() => press('0')}>0</button>
+        <button type="button" className={`${key} bg-emerald-600 text-lg text-white`} onClick={next}>{part === 'sys' ? '→' : ui(lang, 'ok')}</button>
       </div>
     </div>
   );
@@ -76,9 +75,9 @@ export function MonthPicker({ onSend, lang }) {
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'monthTitle')}</h3>
       <div className="grid grid-cols-3 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => (
-          <button key={m} type="button" className={`${big} bg-gray-100 text-gray-900`} onClick={() => onSend(`${m} mahina`)}>
-            <span className="block text-3xl">{m}</span>
-            <span className="block text-xs font-semibold text-gray-600">{monthLabel(lang, m)}</span>
+          <button key={m} type="button" className="min-h-[64px] rounded-xl bg-slate-50 text-slate-900 ring-1 ring-slate-200 active:scale-95" onClick={() => onSend(`${m} mahina`)}>
+            <span className="block text-2xl font-bold">{m}</span>
+            <span className="block text-xs font-semibold text-slate-500">{monthLabel(lang, m)}</span>
           </button>
         ))}
       </div>
@@ -92,9 +91,7 @@ export function DatePicker({ onSend, lang }) {
       : [['aaj', 'Aaj'], ['kal', 'Kal'], ['parso', 'Parso']];
   return (
     <div className="grid grid-cols-3 gap-2">
-      {opts.map(([v, label]) => (
-        <button key={v} type="button" className={`${big} bg-gray-100 text-gray-900`} onClick={() => onSend(v)}>{label}</button>
-      ))}
+      {opts.map(([v, label]) => <Btn key={v} variant="soft" onClick={() => onSend(v)}>{label}</Btn>)}
     </div>
   );
 }
@@ -102,23 +99,23 @@ export function DatePicker({ onSend, lang }) {
 export function QuickActions({ onAction, lang }) {
   return (
     <div className="grid grid-cols-3 gap-2">
-      <button type="button" className={`${big} bg-saffron-600 px-1 text-base text-white`} onClick={() => onAction('start_visit')}>{ui(lang, 'quickVisit')}</button>
-      <button type="button" className={`${big} bg-blue-700 px-1 text-base text-white`} onClick={() => onAction('ask_vaccines')}>{ui(lang, 'quickVaccine')}</button>
-      <button type="button" className={`${big} bg-gray-800 px-1 text-base text-white`} onClick={() => onAction('report')}>{ui(lang, 'quickReport')}</button>
+      <Btn variant="primary" className="px-1 text-sm" onClick={() => onAction('start_visit')}>{ui(lang, 'quickVisit')}</Btn>
+      <Btn variant="info" className="px-1 text-sm" onClick={() => onAction('ask_vaccines')}>{ui(lang, 'quickVaccine')}</Btn>
+      <Btn variant="soft" className="px-1 text-sm" onClick={() => onAction('report')}>{ui(lang, 'quickReport')}</Btn>
     </div>
   );
 }
 
 /** Pick the right panel for the conversation's fallback hint. */
-export default function Fallback({ kind, onSend, onAction, people, lang }) {
+export default function Fallback({ kind, onSend, onAction, people, lang, pickNameText = (n) => n }) {
   if (!kind) return null;
   const body = {
-    yesno: <YesNo onSend={onSend} lang={lang} />,
-    name: <NamePicker people={people} onSend={onSend} lang={lang} />,
+    yesno: <ConfirmButtons onSend={onSend} lang={lang} />,
+    name: <NamePicker people={people} onPick={(n) => onSend(pickNameText(n))} lang={lang} />,
     bp: <BPPad onSend={onSend} lang={lang} />,
     month: <MonthPicker onSend={onSend} lang={lang} />,
     date: <DatePicker onSend={onSend} lang={lang} />,
     quick: <QuickActions onAction={onAction} lang={lang} />,
   }[kind];
-  return <section className="rounded-2xl bg-white p-3 shadow-md ring-1 ring-gray-200">{body}</section>;
+  return <Card>{body}</Card>;
 }
