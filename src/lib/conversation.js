@@ -252,6 +252,11 @@ function onVisitConfirmation(state, detected, text, confidence, ctx) {
   const d = state.draft;
   if (detected.intent === 'confirm_yes') return saveVisit(state, ctx);
   if (detected.intent === 'confirm_no') return { state: { ...state, fails: 0 }, reply: R('whatToChange') };
+  if (detected.intent === 'log_visit') {
+    // a complete new sentence (name + BP) starts over instead of merging
+    const fresh = parseVisit(text, { patients: ctx.patients, confidence });
+    if (fresh.name && fresh.bp) return advanceVisit({ ...state, draft: fillFromRecord(fresh, ctx), fails: 0 }, ctx);
+  }
   if (detected.intent === 'correct_field' || detected.intent === 'log_visit' || detected.intent === 'unknown') {
     const source = detected.intent === 'correct_field' ? detected.rest.join(' ') : text;
     const { patch, fields } = parseCorrection(source, d, { patients: ctx.patients, confidence });

@@ -32,7 +32,8 @@ export function buildReport({ patients = [], children = [], visits = [], today =
   const ym = toISODate(today).slice(0, 7);
   const monthVisits = visits.filter((v) => v.date.startsWith(ym)).sort((a, b) => a.date.localeCompare(b.date));
   const highRisk = patients.filter((p) => p.highRisk);
-  const monthEnd = toISODate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
+  // overdue + due in the next 30 days, so the ANM sees what needs planning
+  const monthEnd = addDaysISO(today, 30);
   const vaccinesDue = [];
   for (const c of children) {
     for (const v of c.vaccines || []) {

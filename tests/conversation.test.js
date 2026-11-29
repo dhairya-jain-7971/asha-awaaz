@@ -171,7 +171,7 @@ describe('ask, remind, report', () => {
 
   it('answers last visit', () => {
     const [s1] = run(['Sunita Devi ki last visit kab thi?']);
-    expect(s1.reply.text).toBe('Sunita Devi ki last visit 17 Nov ko thi.');
+    expect(s1.reply.text).toBe('Sunita Devi ki last visit 17 Nov hui thi.');
   });
 
   it('creates a reminder after confirmation, with SMS text', () => {
@@ -182,6 +182,17 @@ describe('ask, remind, report', () => {
     expect(eff.type).toBe('saveReminder');
     expect(eff.reminder.date).toBe('2026-11-30');
     expect(eff.reminder.sms).toContain('Rekha ji');
+  });
+
+  it('a new full sentence during confirmation replaces the draft', () => {
+    const [, s2] = run(['Rekha Kumari, 5 mahina, BP 118/76, sir dard hai', 'Sunita Devi, 7th month, BP 140/90']);
+    expect(s2.state.draft).toMatchObject({ name: 'Sunita Devi', month: 7, symptoms: [] });
+  });
+
+  it('Noise-test chip phrase asks to confirm instead of guessing', () => {
+    const [s1] = run([{ text: 'umm suneta debi… saat mahina… bp ek sau chalis by… nabbe', confidence: 0.38 }]);
+    expect(s1.reply.text).toBe('Naam Sunita Devi? Sahi hai?');
+    expect(s1.state.draft.bp).toEqual({ systolic: 140, diastolic: 90 });
   });
 
   it('builds the monthly report', () => {
