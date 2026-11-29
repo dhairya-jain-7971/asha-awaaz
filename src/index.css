@@ -2,27 +2,73 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
-  -webkit-text-size-adjust: 100%;
-  -webkit-tap-highlight-color: transparent;
-}
+@layer base {
+  html {
+    font-family: 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    font-weight: 400;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-body {
-  @apply min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-sky-100 text-slate-900 antialiased;
-}
+  /* Hindi / Marathi: Devanagari face first and a taller line so matras
+     (ि ी ु ू) and the headstroke are never clipped. Latin letters in the
+     Hinglish text still come from DM Sans (Noto's subset has no Latin). */
+  html:lang(hi),
+  html:lang(mr) {
+    font-family: 'Noto Sans Devanagari', 'DM Sans', system-ui, sans-serif;
+    line-height: 1.6;
+  }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-  outline: 3px solid #0891b2;
-  outline-offset: 2px;
-}
+  body {
+    @apply min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-sky-100 text-slate-900 antialiased;
+  }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
+  /* Form controls and tables use the same fonts as the page. */
+  button,
+  input,
+  select,
+  textarea,
+  table,
+  th,
+  td,
+  optgroup {
+    font-family: inherit;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+  }
+
+  b,
+  strong,
+  th {
+    font-weight: 700;
+  }
+
+  /* Devanagari needs vertical room. Text that is clipped with overflow:hidden
+     (truncate / line-clamp) gets a little padding so matras stay visible. */
+  :lang(hi) .truncate,
+  :lang(mr) .truncate,
+  :lang(hi) [class*='line-clamp'],
+  :lang(mr) [class*='line-clamp'] {
+    padding-block: 0.12em;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible {
+    outline: 3px solid #0891b2;
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }

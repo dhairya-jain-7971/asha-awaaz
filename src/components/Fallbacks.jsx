@@ -6,7 +6,7 @@ import { BackspaceIcon } from './Icons.jsx';
 import { Card, Btn, Avatar } from './ui.jsx';
 import { ConfirmButtons } from './Conversation.jsx';
 
-const key = 'min-h-[56px] rounded-xl text-2xl font-bold transition active:scale-95';
+const key = 'min-h-[56px] rounded-xl text-2xl font-medium transition active:scale-95';
 
 export function NamePicker({ people, onPick, lang }) {
   return (
@@ -18,7 +18,7 @@ export function NamePicker({ people, onPick, lang }) {
             key={p.id}
             type="button"
             onClick={() => onPick(p.name)}
-            className="flex min-h-[56px] items-center gap-2 rounded-xl bg-white px-2 text-left text-base font-bold text-slate-900 ring-1 ring-slate-200 active:scale-95"
+            className="flex min-h-[56px] items-center gap-2 rounded-xl bg-white px-2 text-left text-base font-medium text-slate-900 ring-1 ring-slate-200 active:scale-95"
           >
             <Avatar name={p.name} size="h-8 w-8 text-xs" tone={p.highRisk ? 'risk' : 'primary'} />
             <span className="leading-tight">{p.name}</span>
@@ -52,7 +52,7 @@ export function BPPad({ onSend, lang }) {
   return (
     <div>
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'bpTitle')}</h3>
-      <div className="mb-3 flex items-center justify-center gap-2 text-4xl font-extrabold" aria-live="polite">
+      <div className="mb-3 flex items-center justify-center gap-2 text-4xl font-bold" aria-live="polite">
         <button type="button" onClick={() => setPart('sys')}>{box(part === 'sys', sys, '140')}</button>
         <span className="text-slate-400">/</span>
         <button type="button" onClick={() => setPart('dia')}>{box(part === 'dia', dia, '90')}</button>
@@ -76,8 +76,8 @@ export function MonthPicker({ onSend, lang }) {
       <div className="grid grid-cols-3 gap-2">
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => (
           <button key={m} type="button" className="min-h-[64px] rounded-xl bg-slate-50 text-slate-900 ring-1 ring-slate-200 active:scale-95" onClick={() => onSend(`${m} mahina`)}>
-            <span className="block text-2xl font-bold">{m}</span>
-            <span className="block text-xs font-semibold text-slate-500">{monthLabel(lang, m)}</span>
+            <span className="block text-2xl font-medium">{m}</span>
+            <span className="block text-xs font-normal text-slate-500">{monthLabel(lang, m)}</span>
           </button>
         ))}
       </div>

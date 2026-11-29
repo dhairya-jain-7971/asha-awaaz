@@ -28,8 +28,8 @@ function Referral({ p, visits, lang, onClose }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="rounded-2xl bg-sky-50 p-3 ring-1 ring-sky-200">
-        <p className="text-xs font-bold uppercase tracking-wide text-sky-700">{ui(lang, 'referralTitle')}</p>
-        <p className="mt-1 text-sm font-semibold text-slate-700">{ui(lang, 'referralTo', VILLAGE.phc, VILLAGE.anm)}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-sky-700">{ui(lang, 'referralTitle')}</p>
+        <p className="mt-1 text-sm font-normal text-slate-700">{ui(lang, 'referralTo', VILLAGE.phc, VILLAGE.anm)}</p>
       </div>
       <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-200">
         <Row label={ui(lang, 'patient')}>{p.name}</Row>
@@ -43,7 +43,7 @@ function Referral({ p, visits, lang, onClose }) {
         <Row label={ui(lang, 'symptoms')}>{last?.symptoms?.length ? last.symptoms.map((s) => symptomLabel(lang, s)).join(', ') : '—'}</Row>
       </div>
       <p className="rounded-xl bg-slate-50 p-3 text-sm text-slate-600">{ui(lang, 'referralNote')}</p>
-      <p className="text-center text-xs font-semibold text-slate-500">{ui(lang, 'simulated')}</p>
+      <p className="text-center text-xs font-normal text-slate-500">{ui(lang, 'simulated')}</p>
       <Btn variant="outline" onClick={onClose}>{ui(lang, 'back')}</Btn>
     </div>
   );
@@ -68,7 +68,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
         <div className="mb-3 flex items-start gap-3">
           <Avatar name={p.name} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
           <div className="min-w-0 flex-1">
-            <h2 className="text-xl font-extrabold leading-tight">{p.name}</h2>
+            <h2 className="text-xl font-bold leading-tight">{p.name}</h2>
             <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
             <div className="mt-1 flex flex-wrap gap-1">
               {p.highRisk && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'statusHigh')}</Badge>}
@@ -88,7 +88,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
                 <div className="flex items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-amber-700 ring-1 ring-amber-200"><AmbulanceIcon className="h-6 w-6" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="font-extrabold text-amber-900">{ui(lang, 'ambulance')}</p>
+                    <p className="font-bold text-amber-900">{ui(lang, 'ambulance')}</p>
                     <p className="text-sm text-amber-800">{ui(lang, 'ambulanceSub')}</p>
                   </div>
                 </div>
@@ -97,7 +97,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
             )}
 
             <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
-              <div className="mb-1 flex justify-between text-xs font-semibold text-slate-500">
+              <div className="mb-1 flex justify-between text-xs font-normal text-slate-500">
                 <span>~{ui(lang, 'weeks', weeksFromMonth(p.pregnancyMonth))}</span><span>{ui(lang, 'progress', progressPercent(p.pregnancyMonth))}</span>
               </div>
               <ProgressBar percent={progressPercent(p.pregnancyMonth)} />
@@ -120,7 +120,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
 
             {near && (
               <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
-                <p className="mb-2 font-bold">{ui(lang, 'birthKit')} <span className="text-sm font-semibold text-slate-500">({kit.length}/{items.length})</span></p>
+                <p className="mb-2 font-bold">{ui(lang, 'birthKit')} <span className="text-sm font-normal text-slate-500">({kit.length}/{items.length})</span></p>
                 <ul className="grid grid-cols-1 gap-1">
                   {items.map((it, i) => (
                     <li key={it}>
@@ -128,7 +128,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
                         <span className={`flex h-7 w-7 items-center justify-center rounded-lg ring-2 ${kit.includes(i) ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white ring-slate-300'}`}>
                           {kit.includes(i) && <CheckIcon className="h-4 w-4" strokeWidth={3} />}
                         </span>
-                        <span className="text-base font-semibold">{it}</span>
+                        <span className="text-base font-medium">{it}</span>
                       </button>
                     </li>
                   ))}
@@ -142,7 +142,7 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
               <ul className="divide-y divide-slate-100">
                 {history.slice(0, 5).map((v) => (
                   <li key={v.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <span className="font-semibold">{shortDate(v.date)}</span>
+                    <span className="font-normal">{shortDate(v.date)}</span>
                     <span className={isHighBP(v.bp) ? 'font-bold text-red-600' : 'text-slate-700'}>BP {formatBP(v.bp)}</span>
                     <span className="truncate text-slate-500">{(v.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</span>
                   </li>

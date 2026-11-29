@@ -21,7 +21,7 @@ const PRESET_LABEL = { normal: 'presetNormal', borderline: 'presetBorderline', h
 function Field({ label, children }) {
   return (
     <div className="rounded-xl bg-slate-50 p-3">
-      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
       <div className="mt-0.5">{children}</div>
     </div>
   );
@@ -51,8 +51,8 @@ export default function SessionScreen({
             <BackIcon />
           </button>
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-700">{ui(lang, 'sessionActive')}</p>
-            <p className="text-lg font-extrabold text-slate-900">{ui(lang, 'logVisit')}</p>
+            <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">{ui(lang, 'sessionActive')}</p>
+            <p className="text-lg font-bold text-slate-900">{ui(lang, 'logVisit')}</p>
           </div>
           <Badge tone="info">{ui(lang, 'pause')}</Badge>
         </div>
@@ -74,7 +74,7 @@ export default function SessionScreen({
 
       <Card>
         <Title lang={lang} k="heard" size="text-base" />
-        <p className="mt-1 text-xl font-semibold leading-snug text-slate-900">
+        <p className="mt-1 text-xl font-normal leading-snug text-slate-900">
           {speech.listening ? (speech.interim || '…') : heard.text ? `“${heard.text}”` : '—'}
         </p>
       </Card>
@@ -91,7 +91,7 @@ export default function SessionScreen({
               </p>
             </div>
             {!riskMode && (
-              <button type="button" onClick={() => setPicking(!picking)} className="min-h-[44px] rounded-lg px-2 text-sm font-bold text-cyan-700 underline-offset-2 hover:underline">
+              <button type="button" onClick={() => setPicking(!picking)} className="min-h-[44px] rounded-lg px-2 text-sm font-medium text-cyan-700 underline-offset-2 hover:underline">
                 {ui(lang, 'change')}
               </button>
             )}
@@ -108,7 +108,7 @@ export default function SessionScreen({
             <Field label="BP">
               {draft.bp ? (
                 <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className={`text-3xl font-extrabold ${high ? 'text-red-600' : 'text-slate-900'}`}>{draft.bp.systolic}/{draft.bp.diastolic}</span>
+                  <span className={`text-3xl font-bold ${high ? 'text-red-600' : 'text-slate-900'}`}>{draft.bp.systolic}/{draft.bp.diastolic}</span>
                   {high && <Badge tone="risk">{ui(lang, 'high')}</Badge>}
                 </div>
               ) : <p className="text-base text-slate-400">{ui(lang, 'notYet')}</p>}
@@ -129,7 +129,7 @@ export default function SessionScreen({
           </div>
           {confirmMode && (
             <div className="mt-4">
-              <p className="mb-2 text-center text-sm font-semibold text-slate-500">{ui(lang, 'sayYesNo')}</p>
+              <p className="mb-2 text-center text-sm font-normal text-slate-500">{ui(lang, 'sayYesNo')}</p>
               <ConfirmButtons onSend={onSend} lang={lang} />
             </div>
           )}
@@ -138,8 +138,8 @@ export default function SessionScreen({
 
       {riskMode && (
         <section className="rounded-2xl bg-red-50 p-4 ring-2 ring-red-200" aria-live="assertive">
-          <p className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wide text-red-700"><AlertIcon className="h-5 w-5" /> {ui(lang, 'riskAlert')}</p>
-          <p className="mt-1 text-base font-semibold text-red-900">{riskReasonText(lang, reasons, draft || {}, risk.trimester)}</p>
+          <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-red-700"><AlertIcon className="h-5 w-5" /> {ui(lang, 'riskAlert')}</p>
+          <p className="mt-1 text-base font-normal text-red-900">{riskReasonText(lang, reasons, draft || {}, risk.trimester)}</p>
           <p className="mt-3 rounded-xl bg-white p-3 text-lg font-bold text-slate-900 ring-1 ring-red-100">“{reply?.text}”</p>
           <div className="mt-3 flex flex-col gap-2">
             <Btn variant="danger" className="min-h-[60px] flex-col !gap-0 text-lg" onClick={() => onSend('haan')}>
@@ -149,7 +149,7 @@ export default function SessionScreen({
               <span>{ui(lang, 'riskNo')}</span><span className="text-xs font-medium text-slate-500">{ui(lang, 'riskNoSub')}</span>
             </Btn>
           </div>
-          <p className="mt-3 text-center text-sm font-semibold text-red-800">{ui(lang, 'anmAlert')}</p>
+          <p className="mt-3 text-center text-sm font-normal text-red-800">{ui(lang, 'anmAlert')}</p>
         </section>
       )}
 
@@ -172,8 +172,8 @@ export default function SessionScreen({
                   onClick={() => text && onSend(text)}
                   className={`min-h-[64px] rounded-xl px-1 ring-1 transition active:scale-95 disabled:opacity-40 ${PRESET_STYLE[p.tone]}`}
                 >
-                  <span className="block text-lg font-extrabold">{p.bp.systolic}/{p.bp.diastolic}</span>
-                  <span className="block text-xs font-semibold">{ui(lang, PRESET_LABEL[p.id])}</span>
+                  <span className="block text-lg font-medium">{p.bp.systolic}/{p.bp.diastolic}</span>
+                  <span className="block text-xs font-medium">{ui(lang, PRESET_LABEL[p.id])}</span>
                 </button>
               );
             })}
@@ -184,7 +184,7 @@ export default function SessionScreen({
       <Card tone="info" className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sky-700 ring-1 ring-sky-200"><HeartIcon className="h-5 w-5" /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wide text-sky-700">{ui(lang, 'phcLink')}</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-sky-700">{ui(lang, 'phcLink')}</p>
           <p className="text-base font-bold leading-tight">{VILLAGE.anm}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
             {ui(lang, 'anmRole')} <Badge tone={online ? 'primary' : 'due'}>{online ? 'Online' : ui(lang, 'offline')}</Badge>
@@ -199,7 +199,7 @@ export default function SessionScreen({
         <p className="flex items-center justify-center gap-1 text-sm text-slate-500"><CalendarIcon className="h-4 w-4" /> {ui(lang, 'nextAnc')}: {shortDate(patient.nextANC)}</p>
       )}
       {children}
-      {reply?.saved && !riskMode && <p className="flex items-center justify-center gap-1 text-sm font-semibold text-emerald-700"><CheckIcon className="h-4 w-4" /> {ui(lang, 'saved')}</p>}
+      {reply?.saved && !riskMode && <p className="flex items-center justify-center gap-1 text-sm font-medium text-emerald-700"><CheckIcon className="h-4 w-4" /> {ui(lang, 'saved')}</p>}
     </div>
   );
 }

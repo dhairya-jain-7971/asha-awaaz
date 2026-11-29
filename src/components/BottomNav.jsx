@@ -23,7 +23,7 @@ export default function BottomNav({ active, onChange, lang, badges = {} }) {
                 type="button"
                 onClick={() => onChange(id)}
                 aria-current={on ? 'page' : undefined}
-                className={`relative flex min-h-[64px] w-full flex-col items-center justify-center gap-0.5 text-xs font-bold ${on ? 'text-emerald-700' : 'text-slate-500'}`}
+                className={`relative flex min-h-[64px] w-full flex-col items-center justify-center gap-0.5 text-xs font-medium ${on ? 'text-emerald-700' : 'text-slate-500'}`}
               >
                 <span className={`flex h-8 w-14 items-center justify-center rounded-full transition ${on ? 'bg-emerald-100' : ''}`}>
                   <Icon className="h-6 w-6" />

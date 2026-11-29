@@ -83,6 +83,9 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // <html lang> drives the Devanagari font + line-height rules in index.css
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
+
   useEffect(() => {
     const up = () => setNetOnline(true);
     const down = () => setNetOnline(false);
@@ -296,7 +299,7 @@ export default function App() {
     <div className="mx-auto min-h-screen max-w-[430px] bg-[#f7fbfa] shadow-2xl shadow-emerald-900/10 min-[431px]:border-x min-[431px]:border-emerald-100">
       <TopBar lang={lang} setLang={setLang} demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing} />
       {notice && (
-        <button type="button" onClick={() => setNotice('')} className="mx-4 mt-3 block w-[calc(100%-2rem)] rounded-xl bg-sky-50 p-3 text-center text-sm font-bold text-sky-900 ring-1 ring-sky-200">
+        <button type="button" onClick={() => setNotice('')} className="mx-4 mt-3 block w-[calc(100%-2rem)] rounded-xl bg-sky-50 p-3 text-center text-sm font-medium text-sky-900 ring-1 ring-sky-200">
           {notice}
         </button>
       )}

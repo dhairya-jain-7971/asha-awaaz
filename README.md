@@ -50,6 +50,13 @@ Voice input works best in **Chrome** (desktop or Android). In browsers without t
 
 Colours stay calm (white cards on mint/cyan, emerald and teal for actions and normal status, sky for information). **Red is used only for high-risk and overdue items, and amber only for time-critical ones** (due today, delivery near, offline).
 
+### Typography
+
+- **DM Sans** for English and Latin text, **Noto Sans Devanagari** for Hindi and Marathi. Both are bundled from npm (`@fontsource/dm-sans` latin subset and `@fontsource/noto-sans-devanagari` devanagari subset, imported in `src/main.jsx`). There are **no Google Fonts or CDN requests**, so fonts work offline and inside Docker.
+- Only three weights: **700** for headings, names and key figures; **500** for buttons, bottom nav, tabs, chips, badges, the language switcher, and small uppercase labels; **400** for body text. `tailwind.config.js` defines only these three weights, so no other weight class can be used, and a test fails if one appears.
+- Font stack: `"DM Sans", "Noto Sans Devanagari", system-ui, sans-serif`. Switching language sets `<html lang>`. For `hi` and `mr`, Noto Sans Devanagari comes first and line-height is 1.6 so matras aren't clipped, while Latin words such as names still render in DM Sans (Noto's devanagari subset has no Latin glyphs).
+- `font-display: swap`. The build writes `precache-manifest.json`, so the service worker precaches all six `.woff2` files and the app looks the same offline.
+
 ## 2-minute demo script (no microphone needed)
 
 Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing and reply pipeline as real speech, and replies are spoken aloud. The chips also appear inside the Voice Session screen.

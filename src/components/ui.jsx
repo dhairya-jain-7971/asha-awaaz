@@ -29,7 +29,7 @@ export function Title({ lang, k, args = [], right, size = 'text-xl', className =
     <div className={`flex items-start justify-between gap-2 ${className}`}>
       <div className="min-w-0">
         <h2 className={`${size} font-bold leading-snug text-slate-900`}>{main}</h2>
-        {lang !== 'en' && sub !== main && <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{sub}</p>}
+        {lang !== 'en' && sub !== main && <p className="text-xs font-normal uppercase tracking-wide text-slate-500">{sub}</p>}
       </div>
       {right}
     </div>
@@ -38,7 +38,7 @@ export function Title({ lang, k, args = [], right, size = 'text-xl', className =
 
 export function Badge({ tone = 'neutral', children, className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${TONE[tone].badge} ${className}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${TONE[tone].badge} ${className}`}>
       {children}
     </span>
   );
@@ -58,7 +58,7 @@ export function Btn({ variant = 'primary', className = '', children, as: Tag = '
   const props = Tag === 'button' ? { type: 'button', ...rest } : rest;
   return (
     <Tag
-      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-base font-bold transition active:scale-[0.98] disabled:opacity-40 ${BTN[variant]} ${className}`}
+      className={`inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl px-4 text-base font-medium transition active:scale-[0.98] disabled:opacity-40 ${BTN[variant]} ${className}`}
       {...props}
     >
       {children}
@@ -70,7 +70,7 @@ export const initials = (name) => String(name).split(/\s+/).map((w) => w[0]).sli
 
 export function Avatar({ name, tone = 'primary', size = 'h-11 w-11 text-base' }) {
   return (
-    <span className={`flex shrink-0 items-center justify-center rounded-full font-bold ${size} ${TONE[tone].badge} ring-1`} aria-hidden>
+    <span className={`flex shrink-0 items-center justify-center rounded-full font-medium ${size} ${TONE[tone].badge} ring-1`} aria-hidden>
       {initials(name)}
     </span>
   );

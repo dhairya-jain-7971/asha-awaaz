@@ -52,7 +52,7 @@ function RecentRecord({ e, patient, lang }) {
           <p className="truncate text-lg font-bold text-slate-900">{e.name}</p>
           {isVisit && e.month ? <p className="text-sm text-slate-500">{monthLabel(lang, e.month)}</p> : null}
         </div>
-        <span className="shrink-0 text-xs font-medium text-slate-500">{timeAgo(lang, e.createdAt || Date.now())}</span>
+        <span className="shrink-0 text-xs font-normal text-slate-500">{timeAgo(lang, e.createdAt || Date.now())}</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {isVisit ? (
@@ -65,7 +65,7 @@ function RecentRecord({ e, patient, lang }) {
           <Badge tone="info"><CalendarIcon className="h-3.5 w-3.5" /> {ui(lang, 'reminder')}: {purposeLabel(lang, e.purpose)} · {shortDate(e.date)}</Badge>
         )}
       </div>
-      <p className={`mt-2 flex items-center gap-1 text-xs font-semibold ${e.synced ? 'text-emerald-700' : 'text-sky-700'}`}>
+      <p className={`mt-2 flex items-center gap-1 text-xs font-medium ${e.synced ? 'text-emerald-700' : 'text-sky-700'}`}>
         {e.synced ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : <CloudIcon className="h-4 w-4 animate-pulse" />}
         {e.synced ? ui(lang, 'statusSavedSynced') : ui(lang, 'statusPending')}
       </p>
@@ -80,7 +80,7 @@ export default function AwaazScreen({
   return (
     <div className="flex flex-col gap-4">
       <div className="px-1 pt-1">
-        <h1 className="text-[1.7rem] font-extrabold leading-tight text-slate-900">{ui(lang, 'greeting', lang === 'en' ? VILLAGE.ashaName : VILLAGE.ashaNameHi)}</h1>
+        <h1 className="text-[1.7rem] font-bold leading-tight text-slate-900">{ui(lang, 'greeting', lang === 'en' ? VILLAGE.ashaName : VILLAGE.ashaNameHi)}</h1>
         <p className="text-base text-slate-600">{ui(lang, 'greetingSub')}</p>
         {lang !== 'en' && <p className="text-xs uppercase tracking-wide text-slate-400">{ui('en', 'greetingSub')}</p>}
       </div>
@@ -88,13 +88,13 @@ export default function AwaazScreen({
       {highRiskCount > 0 && (
         <div className="flex items-center gap-3 rounded-2xl bg-red-50 p-3 ring-1 ring-red-200" role="status">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-red-600 ring-1 ring-red-200"><AlertIcon className="h-5 w-5" /></span>
-          <p className="flex-1 text-sm font-semibold leading-snug text-red-800">{ui(lang, 'alertHighRisk', highRiskCount)}</p>
+          <p className="flex-1 text-sm font-normal leading-snug text-red-800">{ui(lang, 'alertHighRisk', highRiskCount)}</p>
           <Btn variant="dangerSoft" className="!min-h-[44px] shrink-0 !px-3 text-sm" onClick={onSeeHighRisk}>{ui(lang, 'dekho')} <ChevronIcon className="h-4 w-4" /></Btn>
         </div>
       )}
 
       {!recognitionSupported && (
-        <p className="rounded-2xl bg-sky-50 p-3 text-center text-base font-bold text-sky-900 ring-1 ring-sky-200" role="alert">
+        <p className="rounded-2xl bg-sky-50 p-3 text-center text-base font-medium text-sky-900 ring-1 ring-sky-200" role="alert">
           Voice not supported in this browser, use Demo Mode
         </p>
       )}
@@ -103,7 +103,7 @@ export default function AwaazScreen({
 
       <Card>
         <Title lang={lang} k="liveAudio" size="text-lg" right={lowConf && !speech.listening ? <Badge tone="due">⚠ {ui(lang, 'noiseNote')}</Badge> : null} />
-        <p className="mt-2 min-h-[2.5rem] text-2xl font-semibold leading-snug text-slate-900" aria-live="polite">
+        <p className="mt-2 min-h-[2.5rem] text-2xl font-normal leading-snug text-slate-900" aria-live="polite">
           {speech.listening ? (speech.interim || <span className="text-slate-300">…</span>) : heard.text ? `“${heard.text}”` : <span className="text-base font-normal text-slate-400">—</span>}
         </p>
         {draft && <div className="mt-3"><ExtractedChips draft={draft} lang={lang} /></div>}

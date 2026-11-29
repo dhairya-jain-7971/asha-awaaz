@@ -36,18 +36,18 @@ export default function DemoPanel({ onSend, lang, offline, setOffline, onReset }
             key={c.id}
             type="button"
             onClick={() => onSend({ text: c.text, confidence: c.confidence, source: 'demo' })}
-            className={`min-h-[44px] rounded-full px-3 py-1.5 text-left text-sm font-semibold ring-1 transition active:scale-95 ${TONES[c.tone || 'default']}`}
+            className={`min-h-[44px] rounded-full px-3 py-1.5 text-left text-sm font-medium ring-1 transition active:scale-95 ${TONES[c.tone || 'default']}`}
           >
             {c.label}
           </button>
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
-        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-slate-50 px-3 text-sm font-semibold ring-1 ring-slate-200">
+        <label className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-slate-50 px-3 text-sm font-medium ring-1 ring-slate-200">
           <input type="checkbox" className="h-5 w-5 accent-amber-500" checked={offline} onChange={(e) => setOffline(e.target.checked)} />
           {ui(lang, 'simulateOffline')}
         </label>
-        <button type="button" onClick={onReset} className="min-h-[44px] rounded-full bg-slate-50 px-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-200">
+        <button type="button" onClick={onReset} className="min-h-[44px] rounded-full bg-slate-50 px-3 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
           ↺ {ui(lang, 'resetDemo')}
         </button>
       </div>

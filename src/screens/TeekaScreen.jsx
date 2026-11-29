@@ -38,7 +38,7 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
         </div>
       </div>
       <div className="mt-3 rounded-xl bg-slate-50 p-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{ui(lang, 'required')}</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{ui(lang, 'required')}</p>
         <p className="text-base font-bold text-slate-900">{item.vaccine}</p>
         <p className="text-xs text-slate-500">{shortDate(item.due)}</p>
       </div>
@@ -83,7 +83,7 @@ function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms }) {
       >
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-white shadow"><SpeakerIcon className="h-6 w-6" /></span>
         <span className="min-w-0">
-          <span className="block text-lg font-bold text-slate-900">“{ui(lang, 'vaccineQuery')}”</span>
+          <span className="block text-lg font-medium text-slate-900">“{ui(lang, 'vaccineQuery')}”</span>
           <span className="block text-sm text-slate-600">{ui(lang, 'queryHint')}</span>
         </span>
       </button>
@@ -104,7 +104,7 @@ function VaccinesTab({ lang, children, onAsk, onMarkGiven, onSms }) {
             <Title lang={lang} k="coverage" size="text-base" />
             <p className="text-sm text-slate-600">{VILLAGE.name} · {ui(lang, 'coverageLine', cov.covered, cov.total)}</p>
           </div>
-          <span className="text-3xl font-extrabold text-emerald-700">{cov.percent}%</span>
+          <span className="text-3xl font-bold text-emerald-700">{cov.percent}%</span>
         </div>
         <div className="mt-3"><ProgressBar percent={cov.percent} /></div>
       </Card>
@@ -127,15 +127,15 @@ function ReportTab({ lang, data, onShare, onVoice }) {
   };
   const tile = (label, value, cls) => (
     <div className={`rounded-2xl p-3 ring-1 ${cls}`}>
-      <p className="text-3xl font-extrabold leading-none">{value}</p>
-      <p className="mt-1 text-xs font-bold leading-tight">{label}</p>
+      <p className="text-3xl font-bold leading-none">{value}</p>
+      <p className="mt-1 text-xs font-medium leading-tight">{label}</p>
     </div>
   );
   return (
     <div className="flex flex-col gap-4">
       <div className="px-1">
         <Title lang={lang} k="reportTitle" size="text-xl" />
-        <p className="text-sm font-semibold text-slate-500">{report.period} · {VILLAGE.name} {VILLAGE.sector} · ANM {VILLAGE.anm}</p>
+        <p className="text-sm font-normal text-slate-500">{report.period} · {VILLAGE.name} {VILLAGE.sector} · ANM {VILLAGE.anm}</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {tile(ui(lang, 'visits'), report.visitCount, 'bg-teal-50 text-teal-900 ring-teal-100')}
@@ -161,7 +161,7 @@ function ReportTab({ lang, data, onShare, onVoice }) {
             {report.rows.map((r, i) => (
               <tr key={i} className={r.flagged ? 'bg-red-50/50' : ''}>
                 <td className="whitespace-nowrap px-3 py-2">{shortDate(r.date)}</td>
-                <td className="px-3 py-2 font-semibold">{r.name}{r.flagged && <AlertIcon className="ml-1 inline h-3.5 w-3.5 text-red-600" />}</td>
+                <td className="px-3 py-2 font-normal">{r.name}{r.flagged && <AlertIcon className="ml-1 inline h-3.5 w-3.5 text-red-600" />}</td>
                 <td className="whitespace-nowrap px-3 py-2">{r.bp}</td>
               </tr>
             ))}
@@ -180,7 +180,7 @@ function ReportTab({ lang, data, onShare, onVoice }) {
         className="flex min-h-[56px] w-full items-center gap-3 rounded-2xl bg-slate-800 p-3 text-left text-white shadow-lg"
       >
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500"><MicIcon className="h-5 w-5" /></span>
-        <span className="text-base font-semibold">{ui(lang, 'voiceBar')}</span>
+        <span className="text-base font-medium">{ui(lang, 'voiceBar')}</span>
       </button>
     </div>
   );
@@ -205,7 +205,7 @@ export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, 
             onClick={() => setTab(id)}
             className={`min-h-[52px] rounded-xl px-2 text-center leading-tight ${tab === id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600'}`}
           >
-            <span className="block text-base font-bold">{ui(lang, k)}</span>
+            <span className="block text-base font-medium">{ui(lang, k)}</span>
             {lang !== 'en' && <span className={`block text-[11px] ${tab === id ? 'text-emerald-50' : 'text-slate-400'}`}>{ui('en', k)}</span>}
           </button>
         ))}

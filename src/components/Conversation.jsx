@@ -81,7 +81,7 @@ function Closable({ title, onClose, lang, children, tone }) {
 export function SmsCard({ reminder, person, onClose, lang }) {
   return (
     <Closable title={ui(lang, 'smsTitle')} onClose={onClose} lang={lang} tone="info">
-      <p className="mb-2 flex items-center gap-1 text-sm font-semibold text-slate-600"><SmsIcon className="h-4 w-4" /> To: {reminder.name}{person?.phone || person?.motherPhone ? ` (${person.phone || person.motherPhone})` : ''}</p>
+      <p className="mb-2 flex items-center gap-1 text-sm font-normal text-slate-600"><SmsIcon className="h-4 w-4" /> To: {reminder.name}{person?.phone || person?.motherPhone ? ` (${person.phone || person.motherPhone})` : ''}</p>
       <div className="ml-auto max-w-[88%] rounded-2xl rounded-br-sm bg-emerald-100 p-3 text-base text-emerald-950 shadow-sm">{reminder.sms}</div>
       <p className="mt-2 flex items-center justify-end gap-1 text-xs text-slate-500"><CalendarIcon className="h-4 w-4" /> {shortDate(reminder.date)} · {purposeLabel(lang, reminder.purpose)}</p>
       <p className="mt-2 text-xs text-slate-500">{ui(lang, 'simulated')}</p>
