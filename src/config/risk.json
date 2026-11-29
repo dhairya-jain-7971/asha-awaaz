@@ -1,0 +1,24 @@
+{
+  "_note": "Thresholds and keywords used to FLAG a visit for ANM review. Asha-Awaaz never diagnoses or prescribes.",
+  "bp": { "systolicHigh": 140, "diastolicHigh": 90 },
+  "plausibleBP": { "systolicMin": 70, "systolicMax": 250, "diastolicMin": 40, "diastolicMax": 150 },
+  "dangerSymptoms": ["swelling", "bleeding", "reduced_movement"],
+  "symptoms": {
+    "swelling": {
+      "keywords": ["soojan", "sujan", "sooja", "suj", "sooj", "swelling", "swollen", "suji", "soojh"]
+    },
+    "bleeding": {
+      "keywords": ["khoon", "khun", "bleeding", "blood", "rakt", "rakth", "raktasrav", "khoon aana", "khoon aaya"]
+    },
+    "reduced_movement": {
+      "keywords": [
+        "halchal kam", "halchal kami", "kam hil", "kam hilta", "kam hilti", "kam hilna", "kam hil raha",
+        "movement kam", "kam movement", "reduced movement", "less movement", "baby movement kam",
+        "bachcha kam", "bacha kam", "hilna band", "halchal nahi", "halchal band"
+      ]
+    },
+    "headache": { "keywords": ["sir dard", "sar dard", "headache", "doke dukhi", "dokedukhi"] },
+    "fever": { "keywords": ["bukhar", "fever", "taap aaya", "jwar"] },
+    "vomiting": { "keywords": ["ulti", "vomiting", "vomit", "ultya"] }
+  }
+}
