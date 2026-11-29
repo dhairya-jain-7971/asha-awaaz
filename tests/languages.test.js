@@ -163,7 +163,7 @@ function strings(lang, table) {
 }
 
 const ROMAN_HINDI = /\b(dabao|dabaiye|bolo|boliye|baaki|baki|didi|teeka|tika|mareez|haan|nahi|nahin|sahi|mahina|mahine|kal|aaj|kya|hai|hain|mein|aur|bhejo|likho|dekho|karo|theek|thik|zyada|tai|aahe|ahe|nako|kiska|kitna|jankari|awaaz|naam|sunoge|ho gaya|hui|batana|zaroori|daalun|soojan|pair|bata)\b/i;
-const ALLOWED_LATIN = new Set(['BP', 'ANC', 'ANM', 'PHC', 'SMS', 'WhatsApp', 'CSV', 'Hb', 'MCP', 'M', 'Space', 'Asha-Awaaz']);
+const ALLOWED_LATIN = new Set(['BP', 'ANC', 'ANM', 'PHC', 'SMS', 'WhatsApp', 'Chrome', 'CSV', 'Hb', 'MCP', 'M', 'Space', 'Asha-Awaaz']);
 
 describe('i18n file: each language stays in its own language', () => {
   const tables = __TABLES;

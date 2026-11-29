@@ -168,7 +168,7 @@ speech / demo chip / tap button
 npm test
 ```
 
-232 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
+237 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
 
 ---
 
@@ -209,7 +209,8 @@ npm test
 - Accuracy varies with dialect, background noise and microphone quality. Chrome on Android often reports confidence 0 ("unknown"), which is treated as medium confidence.
 - **Bhojpuri is recognised as Hindi** (`hi-IN`). Only a few Bhojpuri words ("hau", "naikhe") are handled.
 - Marathi speech output uses a Hindi voice if the device has no Marathi voice.
-- The browser's speech recogniser does its own audio capture, so the noise-suppression constraints mainly apply on browsers that share the mic stream. The stream is also used for the live mic level ring.
+- The browser's speech recogniser does its own audio capture. The app requests the mic with noise suppression, echo cancellation and auto gain control only to get permission and check that a mic exists, then **releases it before recognition starts**. Holding a second capture open made Chrome's recogniser hear silence on some Windows audio drivers. The mic ring is driven by the recogniser's own sound and speech events.
+- When the mic doesn't work, the app says why instead of "I didn't hear you": permission blocked, recognition service unreachable (Chrome sends audio to Google; Brave and some networks block this), no mic or mic busy, no sound at all (muted or wrong mic), or language not supported. "I didn't hear you" now means only that sound arrived but no words were recognised. Open DevTools → Console and look for `[speech]` lines to see each recognition event.
 - Transliteration and keyword matching are rule-based and lossy. Unusual names may need the name-list fallback.
 - There is no login and no encryption at rest. Real deployments need both.
 

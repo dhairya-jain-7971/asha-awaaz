@@ -176,9 +176,14 @@ export default function App() {
       handle({ text, confidence, source: 'voice' });
     },
     onError: (code) => {
+      // A real problem (not just silence): say what it is instead of "I didn't hear you".
       setSearching(false);
-      if (code === 'micDenied') { setNotice(ui(lang, 'micDenied')); setDemo(true); }
-      if (code === 'network') setNotice(ui(lang, 'networkError'));
+      listenTarget.current = 'conversation';
+      const key = { micDenied: 'micDenied', network: 'networkError', micBusy: 'micBusy', micSilent: 'micSilent', langUnsupported: 'langUnsupported' }[code] || 'speechUnknown';
+      const msg = ui(lang, key);
+      setNotice(msg);
+      speak(msg, lang);
+      if (code === 'micDenied' || code === 'network') setDemo(true);
     },
   });
 
