@@ -1,0 +1,22 @@
+{
+  "name": "asha-awaaz-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Records the Asha-Awaaz demo video (Playwright + edge-tts + ffmpeg). Not part of the app or its Docker build.",
+  "scripts": {
+    "record": "node scripts/run-all.mjs",
+    "tts": "node scripts/tts.mjs",
+    "cards": "node scripts/cards.mjs",
+    "screen": "node scripts/record.mjs",
+    "merge": "node scripts/merge.mjs",
+    "check": "node scripts/check.mjs",
+    "postinstall": "playwright install chromium"
+  },
+  "devDependencies": {
+    "playwright": "^1.49.1"
+  },
+  "optionalDependencies": {
+    "ffmpeg-static": "^5.2.0"
+  }
+}

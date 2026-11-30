@@ -1,0 +1,19 @@
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1280px; height: 800px; overflow: hidden; }
+body {
+  font-family: "DM Sans", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  color: #ffffff;
+  background: radial-gradient(1200px 700px at 15% 10%, #14b8a6 0%, transparent 60%),
+              linear-gradient(135deg, #065f46 0%, #047857 45%, #0e7490 100%);
+  display: flex; flex-direction: column; justify-content: center; padding: 0 120px;
+}
+.icon { width: 112px; height: 112px; border-radius: 28px; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 20px 50px -15px rgba(0,0,0,.45); margin-bottom: 44px; }
+.icon img { width: 84px; height: 84px; }
+h1 { font-size: 92px; font-weight: 700; letter-spacing: -1.5px; line-height: 1.05; }
+h2 { font-size: 44px; font-weight: 500; line-height: 1.25; margin-top: 18px; color: #d1fae5; max-width: 980px; }
+.tags { display: flex; gap: 14px; margin-top: 48px; flex-wrap: wrap; }
+.tag { font-size: 24px; font-weight: 500; padding: 10px 22px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); }
+.tag.warn { background: #fef3c7; color: #78350f; border-color: #fde68a; }
+.repo { margin-top: 56px; font-size: 34px; font-weight: 700; padding: 18px 28px; border-radius: 18px; background: rgba(2,44,34,.45); display: inline-block; font-family: Consolas, "Cascadia Mono", monospace; }
+.next { font-size: 32px; line-height: 1.45; margin-top: 26px; color: #ecfdf5; }
+.next li { margin-left: 34px; }

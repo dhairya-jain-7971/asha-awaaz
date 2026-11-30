@@ -8,3 +8,5 @@ dist/
 coverage/
 .vscode/
 image.png
+demo/out/
+demo/node_modules/
