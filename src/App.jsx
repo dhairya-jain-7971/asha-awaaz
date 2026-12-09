@@ -32,7 +32,7 @@ import { ViewModeDialog, StickyNote, ViewControl } from './components/ViewMode.j
 import { Sidebar, WebTopBar } from './components/Sidebar.jsx';
 import { Card } from './components/ui.jsx';
 import { MicIcon } from './components/Icons.jsx';
-import { AccountButton, AccountSheet, NotesCard } from './components/Account.jsx';
+import { AccountButton, AccountSheet, LoginScreen, NotesCard } from './components/Account.jsx';
 import * as cloud from './lib/cloud.js';
 
 const readPref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
@@ -58,7 +58,7 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [sessionMin, setSessionMin] = useState(false);
   const [profileId, setProfileId] = useState(null);
-  const [account, setAccount] = useState(() => cloud.getAuth()?.token ? cloud.getAuth().user : null); // optional server account
+  const [account, setAccount] = useState(() => cloud.getAuth()?.token ? cloud.getAuth().user : null); // null = not signed in: the sign-in screen is shown
   const [accountOpen, setAccountOpen] = useState(false);
   const [notes, setNotes] = useState(() => cloud.getNotes());
 
@@ -134,8 +134,11 @@ export default function App() {
     return () => clearInterval(t);
   }, [account, online, trySync]);
 
-  const signIn = async (phone, pin) => { const u = await cloud.signIn(phone, pin); setAccount(u); setNotes([]); setAccountOpen(false); };
-  const signOut = () => { cloud.signOut(); setAccount(null); setNotes([]); setAccountOpen(false); };
+  const signIn = async (phone, pin) => { const u = await cloud.signIn(phone, pin); setNotice(''); setAccount(u); setNotes([]); await reload(); };
+  const signOut = async () => {
+    if (onlineRef.current) await cloud.cloudSync(); // best effort: send what is still waiting before leaving
+    cloud.signOut(); setAccount(null); setNotes([]); setAccountOpen(false);
+  };
   const seeNote = (id) => { cloud.ackNote(id); setNotes(cloud.getNotes()); trySync(true); };
 
   useEffect(() => {
@@ -396,7 +399,7 @@ export default function App() {
   );
   const stockCard = <StockCard stock={data.stock} lang={lang} onHear={() => tapAction('stock')} highlight={card?.type === 'stock'} />;
 
-  dialogOpenRef.current = view.showPopup || !!profile;
+  dialogOpenRef.current = !account || accountOpen || view.showPopup || !!profile; // no mic shortcut while typing a PIN
 
   const awaazChildren = (
     <>
@@ -491,7 +494,7 @@ export default function App() {
   const accountEl = <AccountButton lang={lang} user={account} onClick={() => setAccountOpen(true)} />;
   const notesEl = <NotesCard lang={lang} notes={notes} onSeen={seeNote} />;
   const accountSheet = accountOpen && (
-    <AccountSheet lang={lang} user={account} syncing={syncing} onSignIn={signIn} onSignOut={signOut} onSyncNow={() => trySync(true)} onClose={() => setAccountOpen(false)} />
+    <AccountSheet lang={lang} user={account} syncing={syncing} onSignOut={signOut} onSyncNow={() => trySync(true)} onClose={() => setAccountOpen(false)} />
   );
   const viewControl = view.showViewControl
     ? <ViewControl lang={lang} view={view.view} onChoose={view.choose} onShowNote={view.restoreNote} />
@@ -503,6 +506,9 @@ export default function App() {
   const dialog = view.showPopup && (
     <ViewModeDialog lang={lang} onMobile={() => view.choose('mobile')} onWeb={() => view.choose('web')} />
   );
+
+  // ---------------- sign-in is compulsory: nothing else is shown until someone is signed in
+  if (!account) return <LoginScreen lang={lang} setLang={setLang} onSignIn={signIn} message={notice} />;
 
   // ---------------- web (desktop, "web" view)
   if (isWeb) {

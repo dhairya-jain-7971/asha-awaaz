@@ -5,7 +5,7 @@
 An ASHA worker speaks in Hindi, Marathi or English, including the usual mix of English words in Hindi or Marathi (e.g. *"सुनीता देवी, सातवां महीना, BP 140/90, पैर में सूजन है"*). Asha-Awaaz pulls out the name, pregnancy month, BP and symptoms, reads them back in short simple words in her language, and saves only after she says **"हाँ" / "हो" / "yes"**. It flags possible high-risk cases for the ANM, answers questions ("आज किसका टीका बाकी है?"), creates reminders with an SMS preview, and builds the monthly report for the ANM supervisor.
 
 - No typing, no long reading: one huge mic button, a large live transcript, the reply in big text with a replay button.
-- Works offline (PWA + IndexedDB) with a "sync pending" counter. Signing in is optional: without an account everything stays on the phone.
+- Works offline (PWA + IndexedDB) with a "sync pending" counter. Signing in with a phone number and PIN is compulsory; after the first sign-in it works offline.
 - With an account (phone number + PIN), records sync to a Node + MongoDB server, a lost phone can be restored, and the ANM gets a web dashboard and can send notes back to the ASHA.
 - No API keys needed.
 - Never diagnoses or prescribes. It only flags cases for the ANM.
@@ -31,7 +31,7 @@ Then open **http://localhost:3000** (ASHA app) and **http://localhost:3000/anm/*
 | ASHA (Kamla, Rampur) | +910000000101 | 1234 |
 | ANM (Sangeeta Mishra) | +910000000108 | 4321 |
 
-PINs are hashed (scrypt) and never stored in plain text. Five wrong PINs lock a phone number for 15 minutes. Sessions are signed tokens that last 30 days. The ASHA taps **Sign in** at the top of the app; the ANM signs in at `/anm/`. An ANM sees only the ASHAs assigned to them (`anmId` on the ASHA's user record).
+PINs are hashed (scrypt) and never stored in plain text. Five wrong PINs lock a phone number for 15 minutes. Sessions are signed tokens that last 30 days. Signing in is compulsory: the app shows a PIN screen first and no patient data until someone is signed in. The first sign-in needs internet; the session then lasts 30 days, so the app keeps working offline. Signing in as a different person on a phone that still has unsynced records is refused until the first person has synced. The ANM signs in at `/anm/`. An ANM sees only the ASHAs assigned to them (`anmId` on the ASHA's user record).
 
 ## Local development
 
