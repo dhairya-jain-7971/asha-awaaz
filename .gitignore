@@ -10,3 +10,4 @@ coverage/
 image.png
 demo/out/
 demo/node_modules/
+.data/

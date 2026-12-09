@@ -89,13 +89,38 @@ export async function resetAll() {
 
 /** Save a record locally first and queue it for sync. */
 export async function saveAndQueue(store, record, op = 'upsert') {
-  const rec = { ...record, synced: false };
+  const rec = { ...record, synced: false, updatedAt: Date.now() }; // updatedAt: last write wins when syncing
   await put(store, rec);
   await put('syncQueue', { id: `q_${store}_${rec.id}_${Date.now()}`, store, recordId: rec.id, op, at: Date.now() });
   return rec;
 }
 
 /** Simulated sync: mark every queued record as synced and empty the queue. */
+/** After the server confirms: drop the sent queue entries, and mark records synced unless they changed meanwhile. */
+export async function confirmSent(queueIds, sent) {
+  for (const [store, id, updatedAt] of sent) {
+    const rec = (await getAll(store)).find((x) => x.id === id);
+    if (rec && (rec.updatedAt || 0) === updatedAt) await put(store, { ...rec, synced: true, syncedAt: Date.now() });
+  }
+  const ids = new Set(queueIds);
+  const queue = await getAll('syncQueue');
+  await tx('syncQueue', 'readwrite', (os) => { for (const q of queue) if (ids.has(q.id)) { if (os) os.delete(q.id); else memory.syncQueue.delete(q.id); } });
+}
+
+/** Merge records pulled from the server: the newer updatedAt wins; a tie keeps the local copy. */
+export async function applyRemote(items) {
+  let changed = 0;
+  for (const r of items) {
+    if (r.deleted || !r.record) continue;
+    const incoming = r.store === 'meta' ? { id: r.id, items: r.record.items, updatedAt: r.updatedAt } : { ...r.record, updatedAt: r.updatedAt };
+    const local = (await getAll(r.store)).find((x) => x.id === r.id);
+    if (local && (local.updatedAt || 0) >= (r.updatedAt || 0)) continue;
+    await put(r.store, { ...incoming, synced: true });
+    changed++;
+  }
+  return changed;
+}
+
 export async function syncNow() {
   const queue = await getAll('syncQueue');
   for (const q of queue) {

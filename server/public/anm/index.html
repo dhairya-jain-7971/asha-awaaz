@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asha-Awaaz · ANM dashboard</title>
+<style>
+  :root { --g:#047857; --g2:#ecfdf5; --ink:#0f172a; --mute:#475569; --line:#e2e8f0; --red:#b91c1c; --amber:#b45309; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.45 "DM Sans", system-ui, "Segoe UI", sans-serif; color:var(--ink); background:#f8fafc; }
+  header { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; justify-content:space-between; padding:.75rem 1.25rem; background:#fff; border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  h1 { font-size:1.15rem; margin:0; } h2 { font-size:1.05rem; margin:0 0 .5rem; } h3 { font-size:.95rem; margin:1rem 0 .4rem; color:var(--mute); text-transform:uppercase; letter-spacing:.04em; }
+  main { max-width:1100px; margin:0 auto; padding:1rem; }
+  button, input, textarea, select { font:inherit; }
+  button { min-height:44px; padding:0 1rem; border-radius:.6rem; border:1px solid #cbd5e1; background:#fff; cursor:pointer; }
+  button.primary { background:var(--g); color:#fff; border-color:var(--g); }
+  button.small { min-height:36px; padding:0 .7rem; font-size:.9rem; }
+  button:disabled { opacity:.5; cursor:default; }
+  input, textarea { width:100%; min-height:44px; padding:.5rem .75rem; border:1px solid #cbd5e1; border-radius:.6rem; background:#fff; }
+  label { display:block; font-size:.9rem; font-weight:600; color:var(--mute); margin-top:.75rem; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:1rem; padding:1rem; margin-bottom:1rem; }
+  .login { max-width:360px; margin:12vh auto; }
+  .err { color:var(--red); background:#fef2f2; border-radius:.5rem; padding:.5rem .75rem; margin-top:.75rem; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:.6rem; }
+  .tile { background:var(--g2); border-radius:.8rem; padding:.7rem .9rem; }
+  .tile.bad { background:#fef2f2; } .tile b { display:block; font-size:1.6rem; }
+  .tile span { font-size:.85rem; color:var(--mute); }
+  table { width:100%; border-collapse:collapse; font-size:.95rem; }
+  th, td { text-align:left; padding:.45rem .5rem; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:.8rem; color:var(--mute); font-weight:600; }
+  .scroll { overflow-x:auto; }
+  .pill { display:inline-block; padding:.1rem .55rem; border-radius:999px; font-size:.8rem; background:#fef2f2; color:var(--red); margin:0 .25rem .25rem 0; }
+  .pill.amber { background:#fffbeb; color:var(--amber); } .pill.ok { background:var(--g2); color:var(--g); }
+  .muted { color:var(--mute); } .row { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
+  .tabs { display:flex; gap:.4rem; flex-wrap:wrap; margin-bottom:1rem; }
+  .tabs button[aria-pressed="true"] { background:var(--g); color:#fff; border-color:var(--g); }
+  dialog { border:0; border-radius:1rem; padding:1.25rem; width:min(520px,94vw); box-shadow:0 20px 60px rgba(0,0,0,.25); }
+  dialog::backdrop { background:rgba(15,23,42,.4); }
+  .empty { color:var(--mute); padding:.5rem 0; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(() => {
+  'use strict';
+  const app = document.getElementById('app');
+  let token = sessionStorage.getItem('anm.token');
+  let data = null, current = null, error = '';
+
+  const REASONS = { high_bp: 'High BP', bp_rising: 'BP rising', low_hb: 'Low Hb', swelling: 'Swelling', bleeding: 'Bleeding', reduced_movement: 'Baby moving less',
+    headache: 'Headache', fever: 'Fever', vomiting: 'Vomiting', convulsions: 'Fits', blurred_vision: 'Blurred vision', foul_discharge: 'Foul discharge' };
+  const ITEMS = { ifa: 'Iron (IFA)', ors: 'ORS', condom: 'Condoms', pill: 'Pills' };
+  const reason = (r) => REASONS[r] || String(r).replace(/_/g, ' ');
+
+  // all text goes in through textContent, never innerHTML
+  function h(tag, attrs, ...kids) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === 'class') el.className = v; else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v === true) el.setAttribute(k, ''); else if (v !== false && v != null) el.setAttribute(k, v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+    return el;
+  }
+  const render = (...nodes) => app.replaceChildren(...nodes);
+
+  async function api(path, body) {
+    const res = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const json = await res.json().catch(() => ({}));
+    if (res.status === 401 && token) { token = null; sessionStorage.removeItem('anm.token'); data = null; error = 'Please sign in again.'; draw(); throw new Error('auth'); }
+    if (!res.ok) throw new Error(json.error || 'Something went wrong.');
+    return json;
+  }
+
+  function loginView() {
+    const phone = h('input', { type: 'tel', inputmode: 'tel', autocomplete: 'username', required: true });
+    const pin = h('input', { type: 'password', inputmode: 'numeric', autocomplete: 'current-password', maxlength: '6', required: true });
+    const msg = h('div');
+    const btn = h('button', { class: 'primary', type: 'submit', style: 'width:100%;margin-top:1rem' }, 'Sign in');
+    const form = h('form', { class: 'card login', onsubmit: async (e) => {
+      e.preventDefault(); btn.disabled = true; msg.replaceChildren();
+      try {
+        const r = await api('/api/login', { phone: phone.value, pin: pin.value });
+        if (r.user.role !== 'anm') throw new Error('This dashboard is for ANM accounts. ASHAs use the app.');
+        token = r.token; sessionStorage.setItem('anm.token', token); error = ''; await load();
+      } catch (err) { msg.replaceChildren(h('div', { class: 'err', role: 'alert' }, err.message)); btn.disabled = false; }
+    } }, h('h1', {}, 'Asha-Awaaz · ANM'), h('p', { class: 'muted' }, 'Sign in with your phone number and PIN.'),
+      error && h('div', { class: 'err', role: 'alert' }, error),
+      h('label', {}, 'Phone number', phone), h('label', {}, 'PIN', pin), btn, msg);
+    return form;
+  }
+
+  const date = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '–');
+  const table = (heads, rows, empty) => rows.length
+    ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, heads.map((x) => h('th', {}, x)))), h('tbody', {}, rows.map((r) => h('tr', {}, r.map((c) => h('td', {}, c)))))))
+    : h('p', { class: 'empty' }, empty);
+
+  function noteDialog(asha, patient) {
+    const text = h('textarea', { rows: '4', maxlength: '500', required: true, placeholder: 'e.g. Please visit today and check BP again.' });
+    const msg = h('div');
+    const dlg = h('dialog', {}, h('form', { method: 'dialog', onsubmit: async (e) => {
+      e.preventDefault(); msg.replaceChildren();
+      try {
+        await api('/api/anm/notes', { ashaId: asha.asha.id, patientId: patient?.id ?? null, patientName: patient?.name ?? null, text: text.value });
+        dlg.close(); dlg.remove(); await load();
+      } catch (err) { msg.replaceChildren(h('div', { class: 'err', role: 'alert' }, err.message)); }
+    } }, h('h2', {}, `Note for ${asha.asha.name}`), patient && h('p', { class: 'muted' }, `About: ${patient.name}`), text, msg,
+      h('div', { class: 'row', style: 'margin-top:1rem;justify-content:flex-end' },
+        h('button', { type: 'button', onclick: () => { dlg.close(); dlg.remove(); } }, 'Cancel'), h('button', { class: 'primary', type: 'submit' }, 'Send'))));
+    document.body.append(dlg); dlg.showModal(); text.focus();
+  }
+
+  function ashaView(a) {
+    const c = a.counts;
+    const tile = (n, label, bad) => h('div', { class: `tile${bad && n ? ' bad' : ''}` }, h('b', {}, n), h('span', {}, label));
+    const noteBtn = (p) => h('button', { class: 'small', onclick: () => noteDialog(a, p) }, 'Send note');
+    return h('div', {},
+      !a.hasData && h('div', { class: 'card muted' }, `${a.asha.name} has not synced yet. Their data appears here after their first sync.`),
+      h('div', { class: 'card' }, h('div', { class: 'row', style: 'justify-content:space-between' }, h('h2', {}, `${a.asha.name}${a.asha.village ? ' · ' + a.asha.village : ''}`), h('div', { class: 'row' },
+        a.asha.phone && h('a', { href: `tel:+${a.asha.phone}` }, `+${a.asha.phone}`), noteBtn(null))),
+        h('div', { class: 'tiles' }, tile(c.pregnantWomen, 'Pregnant women'), tile(c.children, 'Children'), tile(c.highRisk, 'High-risk', true),
+          tile(c.overdueANC, 'ANC overdue', true), tile(c.vaccinesDue, 'Vaccines due (7 days)'), tile(c.visitsThisMonth, 'Visits this month'))),
+      h('div', { class: 'card' }, h('h2', {}, 'High-risk pregnancies'), table(['Name', 'Month', 'Why flagged', 'Last BP', 'Hb', 'Next ANC', ''],
+        a.highRisk.map((p) => [p.name, p.month ?? '–', p.reasons.map((r) => h('span', { class: 'pill' }, reason(r))), p.bp ? `${p.bp.systolic}/${p.bp.diastolic} (${date(p.lastVisit)})` : '–', p.hb ?? '–', date(p.nextANC), noteBtn(p)]), 'No high-risk pregnancies flagged.')),
+      h('div', { class: 'card' }, h('h2', {}, 'ANC check-ups overdue'), table(['Name', 'Was due', ''], a.overdueANC.map((p) => [p.name, date(p.nextANC), noteBtn(p)]), 'None overdue.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Vaccines due in the next 7 days'), table(['Child', 'Mother', 'Vaccine', 'Due'],
+        a.vaccines.map((v) => [v.child, v.mother, v.vaccine, h('span', { class: `pill ${v.overdue ? '' : 'amber'}` }, `${v.overdue ? 'Overdue · ' : ''}${date(v.due)}`)]), 'No vaccines due.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Children below healthy weight'), table(['Child', 'Status'], a.underweight.map((k) => [k.name, h('span', { class: `pill${k.status === 'severe' ? '' : ' amber'}` }, k.status === 'severe' ? 'Severely underweight' : 'Underweight')]), 'None flagged.')),
+      h('div', { class: 'card' }, h('h2', {}, 'Medicine stock'), a.stock ? h('div', { class: 'tiles' }, Object.keys(ITEMS).map((k) => {
+        const low = a.lowStock.find((s) => s.item === k);
+        return h('div', { class: `tile${low ? ' bad' : ''}` }, h('b', {}, a.stock[k] ?? '–'), h('span', {}, ITEMS[k] + (low ? ' · running low' : '')));
+      })) : h('p', { class: 'empty' }, 'No stock data yet.')));
+  }
+
+  function dashView() {
+    const ashas = data.ashas;
+    if (!ashas.length) return h('main', {}, h('div', { class: 'card' }, 'No ASHAs are assigned to you yet.'));
+    if (!current || !ashas.find((a) => a.asha.id === current)) current = ashas[0].asha.id;
+    const cur = ashas.find((a) => a.asha.id === current);
+    const sent = data.notes.filter((n) => n.ashaId === current);
+    return h('main', {},
+      ashas.length > 1 && h('div', { class: 'tabs', role: 'group', 'aria-label': 'ASHA' }, ashas.map((a) => h('button', { 'aria-pressed': String(a.asha.id === current), onclick: () => { current = a.asha.id; draw(); } },
+        `${a.asha.name}${a.counts.highRisk ? ` · ${a.counts.highRisk} high-risk` : ''}`))),
+      ashaView(cur),
+      h('div', { class: 'card' }, h('h2', {}, 'Notes you sent'), table(['Sent', 'About', 'Note', 'Status'],
+        sent.map((n) => [new Date(n.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }), n.patientName || '–', n.text, h('span', { class: `pill ${n.read ? 'ok' : 'amber'}` }, n.read ? 'Seen' : 'Not seen yet')]), 'No notes sent yet.')));
+  }
+
+  function draw() {
+    if (!token || !data) return render(loginView());
+    render(h('header', {}, h('h1', {}, `Asha-Awaaz · ${data.anm.name}`), h('div', { class: 'row' },
+      h('span', { class: 'muted' }, `Updated ${new Date(data.generatedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}`),
+      h('button', { onclick: () => load() }, 'Refresh'),
+      h('button', { onclick: () => { token = null; data = null; sessionStorage.removeItem('anm.token'); draw(); } }, 'Sign out'))), dashView());
+  }
+
+  async function load() {
+    try { data = await api('/api/anm/overview'); draw(); } catch (e) { if (e.message !== 'auth') { error = e.message; draw(); } }
+  }
+
+  draw();
+  if (token) load();
+  setInterval(() => { if (token && !document.hidden) load(); }, 120000);
+})();
+</script>
+</body>
+</html>

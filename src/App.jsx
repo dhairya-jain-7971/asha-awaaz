@@ -32,6 +32,8 @@ import { ViewModeDialog, StickyNote, ViewControl } from './components/ViewMode.j
 import { Sidebar, WebTopBar } from './components/Sidebar.jsx';
 import { Card } from './components/ui.jsx';
 import { MicIcon } from './components/Icons.jsx';
+import { AccountButton, AccountSheet, NotesCard } from './components/Account.jsx';
+import * as cloud from './lib/cloud.js';
 
 const readPref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
@@ -56,6 +58,9 @@ export default function App() {
   const [searching, setSearching] = useState(false);
   const [sessionMin, setSessionMin] = useState(false);
   const [profileId, setProfileId] = useState(null);
+  const [account, setAccount] = useState(() => cloud.getAuth()?.token ? cloud.getAuth().user : null); // optional server account
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [notes, setNotes] = useState(() => cloud.getNotes());
 
   const view = useViewMode();
   const isWeb = view.view === 'web' && view.device === 'desktop';
@@ -92,14 +97,46 @@ export default function App() {
     return all;
   }, []);
 
-  const trySync = useCallback(async () => {
-    if (!onlineRef.current || !dataRef.current.syncQueue.length) return;
+  const langRef = useRef(lang);
+  langRef.current = lang;
+  const syncBusy = useRef(false);
+  const retryAt = useRef(0);
+  const trySync = useCallback(async (force = false) => {
+    if (!onlineRef.current || syncBusy.current) return;
+    if (cloud.isSignedIn()) {
+      if (!force && (!dataRef.current.syncQueue.length || Date.now() < retryAt.current)) return;
+      syncBusy.current = true;
+      setSyncing(true);
+      const r = await cloud.cloudSync();
+      if (r.ok) { retryAt.current = 0; setNotes(r.notes); }
+      else retryAt.current = Date.now() + 30000; // the 90 s timer retries; do not hammer a bad connection
+      if (r.error === 'auth') { setAccount(null); setNotice(langRef.current === 'en' ? 'Please sign in again to sync.' : langRef.current === 'mr' ? 'सिंकसाठी पुन्हा साइन इन करा.' : 'सिंक के लिए फिर से साइन इन करें।'); }
+      await reload();
+      setSyncing(false);
+      syncBusy.current = false;
+      return;
+    }
+    if (!dataRef.current.syncQueue.length) return;
+    syncBusy.current = true;
     setSyncing(true);
-    await new Promise((r) => setTimeout(r, 1500)); // pretend to talk to a server
+    await new Promise((r) => setTimeout(r, 1500)); // no account: the demo's pretend sync
     if (onlineRef.current) await db.syncNow();
     await reload();
     setSyncing(false);
+    syncBusy.current = false;
   }, [reload]);
+
+  // signed in: sync now, whenever the connection returns, and every 90 s (this also picks up ANM notes)
+  useEffect(() => {
+    if (!account || !online) return undefined;
+    trySync(true);
+    const t = setInterval(() => trySync(true), 90000);
+    return () => clearInterval(t);
+  }, [account, online, trySync]);
+
+  const signIn = async (phone, pin) => { const u = await cloud.signIn(phone, pin); setAccount(u); setNotes([]); setAccountOpen(false); };
+  const signOut = () => { cloud.signOut(); setAccount(null); setNotes([]); setAccountOpen(false); };
+  const seeNote = (id) => { cloud.ackNote(id); setNotes(cloud.getNotes()); trySync(true); };
 
   useEffect(() => {
     reload();
@@ -450,6 +487,11 @@ export default function App() {
       {notice}
     </button>
   );
+  const accountEl = <AccountButton lang={lang} user={account} onClick={() => setAccountOpen(true)} />;
+  const notesEl = <NotesCard lang={lang} notes={notes} onSeen={seeNote} />;
+  const accountSheet = accountOpen && (
+    <AccountSheet lang={lang} user={account} syncing={syncing} onSignIn={signIn} onSignOut={signOut} onSyncNow={() => trySync(true)} onClose={() => setAccountOpen(false)} />
+  );
   const viewControl = view.showViewControl
     ? <ViewControl lang={lang} view={view.view} onChoose={view.choose} onShowNote={view.restoreNote} />
     : null;
@@ -476,12 +518,14 @@ export default function App() {
             )}
           </Sidebar>
           <div className="min-w-0 flex-1">
-            <WebTopBar lang={lang} title={ui(lang, { awaaz: 'navAwaaz', mareez: 'navMareez', teeka: 'navTeeka', report: 'navReport' }[tab])} right={viewControl} />
+            <WebTopBar lang={lang} title={ui(lang, { awaaz: 'navAwaaz', mareez: 'navMareez', teeka: 'navTeeka', report: 'navReport' }[tab])} right={<>{accountEl}{viewControl}</>} />
             {noticeEl}
+            {notesEl}
             <main className="mx-auto w-full max-w-[1200px] px-6 py-6">{screen}</main>
           </div>
         </div>
         {profileSheet}
+        {accountSheet}
         {dialog}
       </div>
     );
@@ -492,9 +536,10 @@ export default function App() {
     <>
       <TopBar
         lang={lang} setLang={setLang} demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing}
-        extra={viewControl}
+        extra={<>{accountEl}{viewControl}</>}
       />
       {noticeEl}
+      {notesEl}
       <main className={`px-4 pt-4 ${tab === 'awaaz' ? 'pb-28' : 'pb-44'}`}>{screen}</main>
       {tab !== 'awaaz' && <FloatingMic onClick={floatingMic} lang={lang} />}
       <BottomNav
@@ -504,6 +549,7 @@ export default function App() {
         badges={{ teeka: lateVaccines }}
       />
       {profileSheet}
+      {accountSheet}
     </>
   );
 

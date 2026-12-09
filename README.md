@@ -5,8 +5,9 @@
 An ASHA worker speaks in Hindi, Marathi or English, including the usual mix of English words in Hindi or Marathi (e.g. *"सुनीता देवी, सातवां महीना, BP 140/90, पैर में सूजन है"*). Asha-Awaaz pulls out the name, pregnancy month, BP and symptoms, reads them back in short simple words in her language, and saves only after she says **"हाँ" / "हो" / "yes"**. It flags possible high-risk cases for the ANM, answers questions ("आज किसका टीका बाकी है?"), creates reminders with an SMS preview, and builds the monthly report for the ANM supervisor.
 
 - No typing, no long reading: one huge mic button, a large live transcript, the reply in big text with a replay button.
-- Works offline (PWA + IndexedDB) with a "sync pending" counter.
-- No backend, no accounts, **no API keys**. Everything runs in the browser.
+- Works offline (PWA + IndexedDB) with a "sync pending" counter. Signing in is optional: without an account everything stays on the phone.
+- With an account (phone number + PIN), records sync to a Node + MongoDB server, a lost phone can be restored, and the ANM gets a web dashboard and can send notes back to the ASHA.
+- No API keys needed.
 - Never diagnoses or prescribes. It only flags cases for the ANM.
 
 ---
@@ -14,12 +15,23 @@ An ASHA worker speaks in Hindi, Marathi or English, including the usual mix of E
 ## Run with Docker
 
 ```bash
+cp .env.example .env     # then set SESSION_SECRET to a long random string
 docker compose up --build
+docker compose exec api node server/seedUsers.js   # demo accounts (first run only)
 ```
 
-Then open **http://localhost:3000**.
+Then open **http://localhost:3000** (ASHA app) and **http://localhost:3000/anm/** (ANM dashboard). Compose starts three containers: the web app (nginx), the API (Node) and MongoDB.
 
-No `.env` file is needed. (`.env.example` exists only to say that nothing is required.)
+## Accounts and PINs
+
+`npm run server:seed` (or the Docker command above) creates two demo accounts. Change the PINs with `DEMO_ASHA_PIN` and `DEMO_ANM_PIN` before seeding anything other than a demo.
+
+| Role | Phone | PIN |
+| --- | --- | --- |
+| ASHA (Kamla, Rampur) | +910000000101 | 1234 |
+| ANM (Sangeeta Mishra) | +910000000108 | 4321 |
+
+PINs are hashed (scrypt) and never stored in plain text. Five wrong PINs lock a phone number for 15 minutes. Sessions are signed tokens that last 30 days. The ASHA taps **Sign in** at the top of the app; the ANM signs in at `/anm/`. An ANM sees only the ASHAs assigned to them (`anmId` on the ASHA's user record).
 
 ## Local development
 
@@ -32,6 +44,25 @@ npm test           # Vitest unit tests
 npm run build      # production build in dist/
 npm run preview    # serve the build (service worker active)
 ```
+
+### With the server (sync, ANM dashboard)
+
+No MongoDB install needed for development. This downloads a local MongoDB once, keeps its data in `.data/mongo`, creates the demo accounts and starts the API on port 4000:
+
+```bash
+npm run dev:server   # terminal 1: API + MongoDB + demo accounts
+npm run dev          # terminal 2: the app on :3000 (it proxies /api and /anm to :4000)
+```
+
+ANM dashboard: http://localhost:4000/anm/. To run against your own MongoDB instead: set `SESSION_SECRET` and `MONGODB_URI` (see `.env.example`), then `npm run server:seed` and `npm run server`.
+
+### How sync works
+
+- Every save goes to the phone first and into a queue, stamped with `updatedAt`. Nothing is removed from the queue until the server confirms it, so a dropped connection loses nothing.
+- On first sign-in the whole village is uploaded once. After that only changes go up, and changes from the server (for example after restoring onto a new phone) come down.
+- If the same record changed in two places, the newer `updatedAt` wins; a tie keeps the existing copy.
+- Records are stored per ASHA, taken from the login token and never from the request, so two ASHAs can both have a patient "p01".
+- The app syncs when it comes online, when a record changes, and every 90 seconds. That is also how ANM notes arrive. They show at the top of the app until the ASHA taps **ठीक है / Got it**, and the ANM sees *Seen*.
 
 Voice input works best in **Chrome** (desktop or Android). In browsers without the Web Speech API (e.g. Firefox), the app says *"Voice not supported in this browser, use Demo Mode"* and switches to Demo Mode on its own.
 
@@ -227,15 +258,16 @@ npm test
 - The browser's speech recogniser does its own audio capture. The app requests the mic with noise suppression, echo cancellation and auto gain control only to get permission and check that a mic exists, then **releases it before recognition starts**. Holding a second capture open made Chrome's recogniser hear silence on some Windows audio drivers. The mic ring is driven by the recogniser's own sound and speech events.
 - When the mic doesn't work, the app says why instead of "I didn't hear you": permission blocked, recognition service unreachable (Chrome sends audio to Google; Brave and some networks block this), no mic or mic busy, no sound at all (muted or wrong mic), or language not supported. "I didn't hear you" now means only that sound arrived but no words were recognised. Open DevTools → Console and look for `[speech]` lines to see each recognition event.
 - Transliteration and keyword matching are rule-based and lossy. Unusual names may need the name-list fallback.
-- There is no login and no encryption at rest. Real deployments need both.
+- Login is a 4–6 digit PIN, which suits a prototype but is weak. A real deployment needs OTP or a stronger second factor, HTTPS in front of the server, encryption at rest for MongoDB, an audit log and consent text.
+- The ANM dashboard is read-only apart from notes, and it needs internet. Deleting a record on a phone is not synced (the app has no delete).
 
 ## Next steps
 
 - On-device speech recognition (e.g. a quantised Whisper / IndicConformer model) for fully offline voice.
 - Proper Bhojpuri, Maithili and Awadhi support, plus training data from real ASHA conversations.
 - Integration with government health portals (RCH portal, ANMOL, U-WIN for vaccinations, ABHA IDs).
-- Real two-way sync with conflict handling, and real SMS/IVR reminders.
-- An ANM dashboard across villages, plus field testing with ASHA workers.
+- Real SMS/IVR reminders, and OTP login.
+- A district-level view across ANMs, plus field testing with ASHA workers.
 
 ## License
 
