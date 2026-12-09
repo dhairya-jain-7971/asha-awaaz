@@ -20,6 +20,7 @@ beforeAll(async () => {
   await seedUsers(sdb, [
     { _id: 'anm1', role: 'anm', name: 'Sangeeta', phone: '+910000000108', pin: '4321' },
     { _id: 'a1', role: 'asha', name: 'Kamla', phone: '+910000000101', pin: '1234', anmId: 'anm1' },
+    { _id: 'a2', role: 'asha', name: 'Sunita', phone: '+910000000102', pin: '2345', anmId: 'anm1' },
   ]);
   const app = createApp({ db: sdb, secret: 'e2e-secret-e2e-secret' });
   await new Promise((r) => { server = app.listen(0, r); });
@@ -90,6 +91,29 @@ describe('app <-> server', () => {
     expect((await cloudSync({ fetchFn })).ok).toBe(true);
     expect((await db.getAll('visits')).find((v) => v.id === 'v_new')).toBeTruthy();
     expect((await db.getAll('patients')).find((p) => p.id === 'p01').highRisk).toBe(true);
+  });
+
+  it("a second ASHA on the same phone never gets the first ASHA's records", async () => {
+    // Kamla's unsynced work blocks the switch instead of being thrown away
+    await db.saveAndQueue('visits', { id: 'v_unsynced', patientId: 'p03', name: 'Pooja Yadav', date: '2026-12-09', symptoms: [] });
+    await signIn('+910000000101', '1234', { fetchFn }); // back in as Kamla (the previous test expired her session)
+    await cloudSync({ fetchFn });
+    await db.saveAndQueue('visits', { id: 'v_unsynced2', patientId: 'p03', name: 'Pooja Yadav', date: '2026-12-09', symptoms: [] });
+    signOut();
+    await expect(signIn('+910000000102', '2345', { fetchFn })).rejects.toMatchObject({ code: 'pending' });
+    expect(isSignedIn()).toBe(false);
+    // once Kamla has synced, Sunita can sign in; the phone starts clean and uploads nothing of Kamla's
+    await signIn('+910000000101', '1234', { fetchFn });
+    expect((await cloudSync({ fetchFn })).ok).toBe(true);
+    signOut();
+    await signIn('+910000000102', '2345', { fetchFn });
+    expect((await db.getAll('visits')).find((v) => v.id === 'v_new')).toBeUndefined();
+    await cloudSync({ fetchFn });
+    const anm = await (await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '+910000000108', pin: '4321' }) })).json();
+    const ov = await anmCall('/api/anm/overview', anm.token);
+    const sunita = ov.ashas.find((a) => a.asha.name === 'Sunita');
+    expect(sunita.counts.pregnantWomen).toBe(15); // the fresh demo village, not Kamla's edited copy
+    expect(sunita.highRisk.map((p) => p.id)).not.toContain('p01');
   });
 
   it('an expired session asks to sign in again but keeps the queue', async () => {

@@ -338,6 +338,7 @@ export default function App() {
 
   const resetDemo = async () => {
     await db.resetAll();
+    cloud.resetSyncState(); // signed in: the next sync brings the real data back from the server
     convRef.current = initialState();
     lastDraftRef.current = null;
     setConv(initialState());

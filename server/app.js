@@ -51,11 +51,14 @@ export function createApp({ db, secret, now = () => new Date(), distDir = path.j
     if (user.lockedUntil && user.lockedUntil > t) {
       return res.status(429).json({ error: 'Too many wrong PINs. Try again in a few minutes.', retryAfterMs: user.lockedUntil - t });
     }
-    if (!(await verifyPin(pin, user.pinHash))) {
-      const failed = (user.failed || 0) + 1;
-      await users.updateOne({ _id: user._id }, failed >= MAX_FAILED ? { $set: { failed: 0, lockedUntil: t + LOCK_MS } } : { $set: { failed } });
-      return bad();
+    if (user.lockedUntil) await users.updateOne({ _id: user._id, lockedUntil: { $gt: 0, $lte: t } }, { $set: { failed: 0, lockedUntil: 0 } }); // lock expired
+    // Count the attempt first, atomically, so parallel guesses cannot all slip past the limit.
+    const before = await users.findOneAndUpdate({ _id: user._id }, { $inc: { failed: 1 } }, { returnDocument: 'before' });
+    if (((before?.value ?? before)?.failed || 0) >= MAX_FAILED) {
+      await users.updateOne({ _id: user._id }, { $set: { lockedUntil: t + LOCK_MS } }); // failed stays at its count until the lock expires
+      return res.status(429).json({ error: 'Too many wrong PINs. Try again in a few minutes.', retryAfterMs: LOCK_MS });
     }
+    if (!(await verifyPin(pin, user.pinHash))) return bad();
     await users.updateOne({ _id: user._id }, { $set: { failed: 0, lockedUntil: 0 } });
     res.json({ token: signToken({ sub: user._id, role: user.role }, secret, t), user: publicUser(user) });
   }));

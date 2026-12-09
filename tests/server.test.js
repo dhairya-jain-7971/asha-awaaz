@@ -79,6 +79,11 @@ describe('login', () => {
     clock = new Date(clock.getTime() + 16 * 60000);
     expect((await call('/api/login', { method: 'POST', body: { phone: '+910000000101', pin: '1234' } })).status).toBe(200);
   });
+  it('counts parallel wrong guesses atomically: at most 5 are even checked', async () => {
+    const results = await Promise.all(Array.from({ length: 20 }, (_, i) => call('/api/login', { method: 'POST', body: { phone: '+910000000101', pin: String(1000 + i) } })));
+    expect(results.filter((r) => r.status === 401).length).toBe(5);
+    expect(results.filter((r) => r.status === 429).length).toBe(15);
+  });
   it('requires a token, and the right role', async () => {
     expect((await call('/api/sync', { method: 'POST', body: {} })).status).toBe(401);
     const asha = await login('+910000000101', '1234');

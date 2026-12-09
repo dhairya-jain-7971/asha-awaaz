@@ -5,6 +5,7 @@ import * as db from './db.js';
 const AUTH_KEY = 'aa.auth';
 const NOTES_KEY = 'aa.notes';
 const ACK_KEY = 'aa.ack';
+const LAST_USER_KEY = 'aa.lastUser'; // survives sign-out: tells us whose records are on this phone
 const CHUNK = 500;
 const SYNC_STORES = ['patients', 'children', 'visits', 'reminders'];
 
@@ -21,7 +22,15 @@ const setAuth = (a) => store.set(AUTH_KEY, JSON.stringify(a));
 export const isSignedIn = () => !!getAuth()?.token;
 export const getNotes = () => readJSON(NOTES_KEY, []);
 
+/** Sign out. The records stay on the phone (for the same person signing in again); LAST_USER_KEY remembers whose they are. */
 export function signOut() { for (const k of [AUTH_KEY, NOTES_KEY, ACK_KEY]) store.del(k); }
+
+/** After the local data was reset to the demo village: pull everything back from the server on the next sync. */
+export function resetSyncState() {
+  const a = getAuth();
+  if (a) setAuth({ ...a, cursor: 0, snapshotDone: false });
+  store.del(ACK_KEY);
+}
 
 /** Returns the user, or throws an Error whose message is safe to show. */
 export async function signIn(phone, pin, { fetchFn = fetch } = {}) {
@@ -30,8 +39,16 @@ export async function signIn(phone, pin, { fetchFn = fetch } = {}) {
     res = await fetchFn('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone, pin }) });
   } catch { throw Object.assign(new Error('offline'), { code: 'offline' }); }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error || 'Could not sign in.'), { code: res.status === 429 ? 'locked' : 'bad' });
-  if (body.user?.role !== 'asha') throw Object.assign(new Error('This is an ANM account. Use the ANM dashboard at /anm/.'), { code: 'role' });
+  // the UI shows its own translated text for each code; err.message is only for logs
+  if (!res.ok) throw Object.assign(new Error(body.error || 'Could not sign in.'), { code: res.status === 429 ? 'locked' : res.status >= 500 ? 'server' : 'bad' });
+  if (body.user?.role !== 'asha') throw Object.assign(new Error('ANM account'), { code: 'role' });
+  // Another person's records must never be uploaded into this account.
+  const previous = store.get(LAST_USER_KEY);
+  if (previous && previous !== body.user.id) {
+    if ((await db.getAll('syncQueue')).length) throw Object.assign(new Error('unsynced records of another account'), { code: 'pending' });
+    await db.resetAll();
+  }
+  store.set(LAST_USER_KEY, body.user.id);
   // a different account on this phone must not inherit the previous one's sync position
   setAuth({ token: body.token, user: body.user, cursor: 0, snapshotDone: false });
   store.del(NOTES_KEY); store.del(ACK_KEY);

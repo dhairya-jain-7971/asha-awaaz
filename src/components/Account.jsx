@@ -6,13 +6,19 @@ import { CloudIcon, CloseIcon, ChatIcon } from './Icons.jsx';
 const T = {
   hi: { account: 'खाता', signIn: 'साइन इन', title: 'सिंक के लिए साइन इन', hint: 'फ़ोन नंबर और PIN डालें। बिना साइन इन के भी ऐप चलता है।', phone: 'फ़ोन नंबर', pin: 'PIN', go: 'साइन इन करें',
     working: 'रुकिए…', signedAs: 'साइन इन:', syncNow: 'अभी सिंक करें', syncing: 'सिंक हो रहा है…', out: 'साइन आउट', close: 'बंद करें', offline: 'इंटरनेट नहीं है। बाद में कोशिश करें।',
-    expired: 'फिर से साइन इन करें।', msg: 'ANM का संदेश', seen: 'ठीक है' },
+    expired: 'फिर से साइन इन करें।',
+    e_bad: 'फ़ोन नंबर या PIN गलत है।', e_locked: 'कई बार गलत PIN। कुछ मिनट बाद कोशिश करें।', e_role: 'यह ANM खाता है। ANM पेज /anm/ पर खोलें।', e_server: 'सर्वर में दिक्कत है। बाद में कोशिश करें।',
+    e_pending: 'इस फ़ोन में किसी और खाते का सिंक न हुआ डेटा है। पहले उसी खाते से साइन इन करके सिंक करें।', msg: 'ANM का संदेश', seen: 'ठीक है' },
   mr: { account: 'खाते', signIn: 'साइन इन', title: 'सिंकसाठी साइन इन', hint: 'फोन नंबर आणि PIN टाका. साइन इन नसतानाही अ‍ॅप चालते.', phone: 'फोन नंबर', pin: 'PIN', go: 'साइन इन करा',
     working: 'थांबा…', signedAs: 'साइन इन:', syncNow: 'आता सिंक करा', syncing: 'सिंक होत आहे…', out: 'साइन आउट', close: 'बंद करा', offline: 'इंटरनेट नाही. नंतर प्रयत्न करा.',
-    expired: 'पुन्हा साइन इन करा.', msg: 'ANM चा संदेश', seen: 'ठीक आहे' },
+    expired: 'पुन्हा साइन इन करा.',
+    e_bad: 'फोन नंबर किंवा PIN चुकीचा आहे.', e_locked: 'अनेकदा चुकीचा PIN. काही मिनिटांनी प्रयत्न करा.', e_role: 'हे ANM खाते आहे. ANM पेज /anm/ वर उघडा.', e_server: 'सर्व्हरमध्ये अडचण आहे. नंतर प्रयत्न करा.',
+    e_pending: 'या फोनमध्ये दुसऱ्या खात्याचा सिंक न झालेला डेटा आहे. आधी त्याच खात्याने साइन इन करून सिंक करा.', msg: 'ANM चा संदेश', seen: 'ठीक आहे' },
   en: { account: 'Account', signIn: 'Sign in', title: 'Sign in to sync', hint: 'Enter your phone number and PIN. The app also works without signing in.', phone: 'Phone number', pin: 'PIN', go: 'Sign in',
     working: 'Please wait…', signedAs: 'Signed in as', syncNow: 'Sync now', syncing: 'Syncing…', out: 'Sign out', close: 'Close', offline: 'No internet. Try again later.',
-    expired: 'Please sign in again.', msg: 'Message from ANM', seen: 'Got it' },
+    expired: 'Please sign in again.',
+    e_bad: 'Wrong phone number or PIN.', e_locked: 'Too many wrong PINs. Try again in a few minutes.', e_role: 'This is an ANM account. Open the ANM page at /anm/.', e_server: 'Server problem. Try again later.',
+    e_pending: 'This phone has unsynced records from another account. Sign in with that account first and sync.', msg: 'Message from ANM', seen: 'Got it' },
 };
 export const accountText = (lang) => T[lang] || T.en;
 
@@ -46,7 +52,7 @@ export function AccountSheet({ lang, user, syncing, onSignIn, onSignOut, onSyncN
   const submit = async (e) => {
     e.preventDefault();
     setBusy(true); setError('');
-    try { await onSignIn(phone, pin); setPin(''); } catch (err) { setError(err.code === 'offline' ? t.offline : err.message); }
+    try { await onSignIn(phone, pin); setPin(''); } catch (err) { setError(err.code === 'offline' ? t.offline : t[`e_${err.code}`] || t.e_server); }
     setBusy(false);
   };
   const field = 'mt-1 block min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base';
