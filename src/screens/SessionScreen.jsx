@@ -1,8 +1,11 @@
 // Screen 2: Voice Session – shown while a visit is being logged.
 // Every button here sends ordinary text into the same conversation pipeline.
 import { useState } from 'react';
-import { ui, monthLabel, symptomLabel, riskReasonText, shortDate, localName } from '../lib/i18n.js';
-import { isHighBP, RISK_CONFIG } from '../lib/risk.js';
+import { ui, monthLabel, symptomLabel, riskReasonText, shortDate, localName, weightText } from '../lib/i18n.js';
+import { eddFromLMP } from '../lib/lmp.js';
+import { isHighBP, isLowHb, bpRise, RISK_CONFIG } from '../lib/risk.js';
+import { lastVisitFor } from '../lib/records.js';
+import { formatBP } from '../lib/normalize.js';
 import { weeksFromMonth } from '../lib/roster.js';
 import { BP_PRESETS, presetInput, extractionScore, riskSummary } from '../lib/session.js';
 import { VILLAGE } from '../data/seed.js';
@@ -28,7 +31,7 @@ function Field({ label, children }) {
 }
 
 export default function SessionScreen({
-  lang, conv, draft, reply, onReplay, heard, speech, recognitionSupported, onSend, onAction, onBack, patients, fallback, online, children, embedded = false,
+  lang, conv, draft, reply, onReplay, heard, speech, recognitionSupported, onSend, onAction, onBack, patients, visits = [], fallback, online, children, embedded = false,
 }) {
   const [picking, setPicking] = useState(false);
   const mode = conv.mode;
@@ -39,6 +42,9 @@ export default function SessionScreen({
   const reasons = riskMode && conv.pendingRisk ? conv.pendingRisk.reasons : risk.reasons;
   const patient = patients.find((p) => p.id === draft?.patientId);
   const high = isHighBP(draft?.bp);
+  // the previous reading, for "last time 118/76" (not once this visit is saved)
+  const prev = !riskMode && draft?.patientId ? lastVisitFor(draft.patientId, visits) : null;
+  const rise = bpRise(prev?.bp, draft?.bp);
   const nameText = (n) => (confirmMode ? `${ui(lang, 'noWord')}, ${n}` : n);
   const scoreTone = score >= 85 ? 'primary' : score >= 65 ? 'info' : 'due';
 
@@ -101,17 +107,39 @@ export default function SessionScreen({
           )}
           <div className="mt-3 grid grid-cols-2 gap-3">
             <Field label={ui(lang, 'gestation')}>
-              {draft.month
-                ? <><p className="text-lg font-bold">{monthLabel(lang, draft.month)}</p><p className="text-sm text-slate-500">~{ui(lang, 'weeks', weeksFromMonth(draft.month))}</p></>
-                : <p className="text-base text-slate-400">{ui(lang, 'notYet')}</p>}
+              {draft.postnatal
+                ? <p className="text-lg font-bold leading-snug">{ui(lang, 'postnatal')}</p>
+                : draft.month
+                  ? <><p className="text-lg font-bold">{monthLabel(lang, draft.month)}</p><p className="text-sm text-slate-500">~{ui(lang, 'weeks', weeksFromMonth(draft.month))}</p></>
+                  : <p className="text-base text-slate-400">{ui(lang, 'notYet')}</p>}
+              {draft.lmp && <p className="text-sm text-slate-600">{ui(lang, 'edd')}: <b>{shortDate(eddFromLMP(draft.lmp), lang)}</b></p>}
             </Field>
             <Field label="BP">
               {draft.bp ? (
                 <div className="flex flex-wrap items-baseline gap-x-2">
                   <span className={`text-3xl font-bold ${high ? 'text-red-600' : 'text-slate-900'}`}>{draft.bp.systolic}/{draft.bp.diastolic}</span>
                   {high && <Badge tone="risk">{ui(lang, 'high')}</Badge>}
+                  {!high && rise.rising && <Badge tone="due">↑ {ui(lang, 'bpRising')}</Badge>}
                 </div>
               ) : <p className="text-base text-slate-400">{ui(lang, 'notYet')}</p>}
+              {prev?.bp && <p className="text-sm text-slate-500">{ui(lang, 'prevBP', formatBP(prev.bp))}</p>}
+            </Field>
+          </div>
+          {/* optional: only filled when she says them ("Hb 9", "वज़न 52 किलो", "आयरन की 30 गोली") */}
+          <div className="mt-3 grid grid-cols-3 gap-3">
+            <Field label="Hb">
+              {draft.hb ? (
+                <div className="flex flex-wrap items-baseline gap-x-1.5">
+                  <span className={`text-xl font-bold ${isLowHb(draft.hb) ? 'text-red-600' : 'text-slate-900'}`}>{draft.hb}</span>
+                  {isLowHb(draft.hb) && <Badge tone="risk">{ui(lang, 'lowHb')}</Badge>}
+                </div>
+              ) : <p className="text-sm text-slate-400">{ui(lang, 'optional')}</p>}
+            </Field>
+            <Field label={ui(lang, 'motherWeight')}>
+              {draft.weight ? <p className="text-xl font-bold">{weightText(lang, draft.weight)}</p> : <p className="text-sm text-slate-400">{ui(lang, 'optional')}</p>}
+            </Field>
+            <Field label={ui(lang, 'ifa')}>
+              {draft.ifa ? <p className="text-base font-bold leading-snug">{draft.ifa === true ? '✓' : draft.ifa}</p> : <p className="text-sm text-slate-400">{ui(lang, 'optional')}</p>}
             </Field>
           </div>
           <div className="mt-3">

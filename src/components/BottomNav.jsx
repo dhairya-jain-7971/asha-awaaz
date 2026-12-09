@@ -30,7 +30,7 @@ export default function BottomNav({ active, onChange, lang, badges = {} }) {
                 </span>
                 {ui(lang, k)}
                 {badges[id] > 0 && (
-                  <span className="absolute right-[22%] top-1.5 min-w-[18px] rounded-full bg-red-500 px-1 text-[10px] leading-[18px] text-white">{badges[id]}</span>
+                  <span className="absolute right-[22%] top-1.5 min-w-[20px] rounded-full bg-red-600 px-1 text-xs font-medium leading-5 text-white">{badges[id]}</span>
                 )}
               </button>
             </li>

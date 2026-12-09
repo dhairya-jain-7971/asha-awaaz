@@ -165,3 +165,13 @@ describe('i18n for the new screens', () => {
     }
   });
 });
+
+describe('roster: BP rising badge', () => {
+  it('rising since the visit before, but not yet high', async () => {
+    const { isBpRising } = await import('../src/lib/roster.js');
+    const v = (id, date, s, d) => ({ id, patientId: 'p', date, bp: { systolic: s, diastolic: d } });
+    expect(isBpRising('p', [v(1, '2026-10-01', 118, 76), v(2, '2026-11-01', 134, 86)])).toBe(true);
+    expect(isBpRising('p', [v(1, '2026-10-01', 118, 76), v(2, '2026-11-01', 142, 92)])).toBe(false); // already high
+    expect(isBpRising('p', [v(2, '2026-11-01', 134, 86)])).toBe(false);
+  });
+});

@@ -20,7 +20,7 @@
   }
 
   body {
-    @apply min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-sky-100 text-slate-900 antialiased;
+    @apply min-h-screen bg-emerald-50 text-slate-900 antialiased;
   }
 
   /* Form controls and tables use the same fonts as the page. */

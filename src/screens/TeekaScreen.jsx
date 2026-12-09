@@ -1,6 +1,7 @@
 // Screen 4: Teeka (child vaccines) and the Monthly ANM Report.
 import { useState } from 'react';
-import { ui, shortDate, monthLabel, symptomLabel, localName } from '../lib/i18n.js';
+import { ui, shortDate, monthLabel, symptomLabel, localName, weightText } from '../lib/i18n.js';
+import { latestGrowth } from '../lib/growth.js';
 import { dueVaccinations, buildReport, reportToCSV, whatsappLink } from '../lib/records.js';
 import { dueStatus, childAge, coverage } from '../lib/immunization.js';
 import { VILLAGE } from '../data/seed.js';
@@ -23,6 +24,7 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
   const age = childAge(child.dob);
   const pending = child.vaccines.find((v) => v.name === item.vaccine);
   const smsSent = !!pending?.smsSentAt;
+  const growth = latestGrowth(child);
   return (
     <Card as="li" tone={tone}>
       <div className="flex items-start gap-3">
@@ -32,8 +34,13 @@ function ChildCard({ item, child, lang, onMarkGiven, onSms }) {
             <p className="text-lg font-bold">{localName(lang, child.name)}</p>
             <DueBadge due={item.due} lang={lang} />
           </div>
+          {child.lowBirthWeight && <Badge tone="risk" className="mt-1"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'lowBirthWeight')}</Badge>}
+          {growth && (growth.status === 'under' || growth.status === 'severe') && (
+            <Badge tone="risk" className="mt-1"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, growth.status === 'severe' ? 'severeUnderweight' : 'underweight')}</Badge>
+          )}
           <p className="text-sm text-slate-500">
             {ui(lang, 'mother', localName(lang, child.motherName))} · {age.unit === 'weeks' ? ui(lang, 'ageWeeks', age.value) : ui(lang, 'ageMonths', age.value)}
+            {growth && <> · {ui(lang, 'childWeight')} {weightText(lang, growth.weight)} ({shortDate(growth.date, lang)})</>}
           </p>
         </div>
       </div>
@@ -220,7 +227,7 @@ export default function TeekaScreen({ lang, tab, setTab, data, reply, onReplay, 
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`min-h-[52px] rounded-xl px-2 text-center leading-tight ${tab === id ? 'bg-emerald-600 text-white shadow' : 'text-slate-600'}`}
+            className={`min-h-[52px] rounded-xl px-2 text-center leading-tight ${tab === id ? 'bg-emerald-700 text-white shadow' : 'text-slate-600'}`}
           >
             <span className="block text-base font-medium">{ui(lang, k)}</span>
           </button>

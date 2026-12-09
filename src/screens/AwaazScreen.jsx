@@ -1,10 +1,10 @@
 // Screen 1: Awaaz (home) – greeting, alert strip, big mic, live audio, recent records.
-import { ui, monthLabel, symptomLabel, timeAgo, purposeLabel, shortDate, localName, demoPhrase } from '../lib/i18n.js';
+import { ui, monthLabel, symptomLabel, timeAgo, purposeLabel, shortDate, localName } from '../lib/i18n.js';
 import { isHighBP } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
 import { VILLAGE } from '../data/seed.js';
 import { Card, Title, Badge, Btn, Waveform } from '../components/ui.jsx';
-import { MicIcon, AlertIcon, CheckIcon, CloudIcon, ChevronIcon, CalendarIcon } from '../components/Icons.jsx';
+import { MicIcon, AlertIcon, CloudIcon, ChevronIcon, CalendarIcon } from '../components/Icons.jsx';
 import { ReplyCard, ExtractedChips, ConfirmButtons } from '../components/Conversation.jsx';
 
 
@@ -26,15 +26,14 @@ function BigMic({ listening, level, disabled, onStart, onStop, lang }) {
           onClick={listening ? onStop : onStart}
           aria-label={listening ? ui(lang, 'stop') : ui(lang, 'tapToTalk')}
           className={`relative flex h-40 w-40 items-center justify-center rounded-full text-white shadow-xl shadow-emerald-600/30 transition active:scale-95 disabled:opacity-40
-            ${listening ? 'bg-gradient-to-br from-emerald-500 to-teal-600' : 'bg-gradient-to-br from-emerald-500 to-emerald-600'}`}
+            ${listening ? 'bg-emerald-700' : 'bg-emerald-600'}`}
           style={listening ? { transform: `scale(${1 + level * 0.08})` } : undefined}
         >
           <MicIcon className="h-20 w-20" strokeWidth={1.8} />
         </button>
       </div>
-      <p className="mt-1 text-center text-xl font-bold text-slate-900">{listening ? ui(lang, 'listeningTitle') : ui(lang, 'idleMic')}</p>
-      <Waveform active={listening} level={level} className="mt-1 w-48" />
-      <p className="mt-1 px-4 text-center text-sm text-slate-500">{ui(lang, 'sampleHint')} “{demoPhrase(lang, 'visit')}”</p>
+      <p className="mt-1 text-center text-xl font-bold text-slate-900" aria-live="polite">{listening ? ui(lang, 'listeningTitle') : ui(lang, 'idleMic')}</p>
+      {listening && <Waveform active level={level} className="mt-1 w-48" />}
     </div>
   );
 }
@@ -49,9 +48,9 @@ function RecentRecord({ e, patient, lang }) {
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-lg font-bold text-slate-900">{localName(lang, e.name)}</p>
-          {isVisit && e.month ? <p className="text-sm text-slate-500">{monthLabel(lang, e.month)}</p> : null}
+          {isVisit && e.month ? <p className="text-sm text-slate-600">{monthLabel(lang, e.month)}</p> : null}
         </div>
-        <span className="shrink-0 text-xs font-normal text-slate-500">{timeAgo(lang, e.createdAt || Date.now())}</span>
+        <span className="shrink-0 text-sm font-normal text-slate-600">{timeAgo(lang, e.createdAt || Date.now())}</span>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {isVisit ? (
@@ -64,10 +63,11 @@ function RecentRecord({ e, patient, lang }) {
           <Badge tone="info"><CalendarIcon className="h-3.5 w-3.5" /> {ui(lang, 'reminder')}: {purposeLabel(lang, e.purpose)} · {shortDate(e.date, lang)}</Badge>
         )}
       </div>
-      <p className={`mt-2 flex items-center gap-1 text-xs font-medium ${e.synced ? 'text-emerald-700' : 'text-sky-700'}`}>
-        {e.synced ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : <CloudIcon className="h-4 w-4 animate-pulse" />}
-        {e.synced ? ui(lang, 'statusSavedSynced') : ui(lang, 'statusPending')}
-      </p>
+      {!e.synced && (
+        <p className="mt-2 flex items-center gap-1 text-sm font-medium text-sky-800">
+          <CloudIcon className="h-4 w-4 animate-pulse" /> {ui(lang, 'statusPending')}
+        </p>
+      )}
     </Card>
   );
 }
@@ -97,10 +97,10 @@ export default function AwaazScreen({
       </div>
 
       {highRiskCount > 0 && (
-        <div className="flex items-center gap-3 rounded-2xl bg-red-50 p-3 ring-1 ring-red-200" role="status">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-red-600 ring-1 ring-red-200"><AlertIcon className="h-5 w-5" /></span>
-          <p className="flex-1 text-sm font-normal leading-snug text-red-800">{ui(lang, 'alertHighRisk', highRiskCount)}</p>
-          <Btn variant="dangerSoft" className="!min-h-[44px] shrink-0 !px-3 text-sm" onClick={onSeeHighRisk}>{ui(lang, 'dekho')} <ChevronIcon className="h-4 w-4" /></Btn>
+        <div className="flex items-center gap-3 rounded-2xl bg-white p-3 ring-1 ring-red-200" role="status">
+          <AlertIcon className="h-6 w-6 shrink-0 text-red-600" />
+          <p className="flex-1 text-base font-normal leading-snug text-slate-800">{ui(lang, 'alertHighRisk', highRiskCount)}</p>
+          <Btn variant="quiet" className="shrink-0 !px-3 text-base font-bold" onClick={onSeeHighRisk}>{ui(lang, 'dekho')} <ChevronIcon className="h-4 w-4" /></Btn>
         </div>
       )}
 
@@ -112,20 +112,24 @@ export default function AwaazScreen({
 
       <BigMic lang={lang} listening={speech.listening} level={speech.level} disabled={!recognitionSupported} onStart={speech.start} onStop={speech.stop} />
 
-      <Card>
-        <Title lang={lang} k="liveAudio" size="text-lg" right={lowConf && !speech.listening ? <Badge tone="due">⚠ {ui(lang, 'noiseNote')}</Badge> : null} />
-        <p className="mt-2 min-h-[2.5rem] text-2xl font-normal leading-snug text-slate-900" aria-live="polite">
-          {speech.listening ? (speech.interim || <span className="text-slate-300">…</span>) : heard.text ? `“${heard.text}”` : <span className="text-base font-normal text-slate-400">—</span>}
-        </p>
-        {draft && <div className="mt-3"><ExtractedChips draft={draft} lang={lang} /></div>}
-        {showConfirm && <div className="mt-4"><ConfirmButtons onSend={onSend} lang={lang} /></div>}
-        {sessionMinimized && (
-          <Btn variant="soft" className="mt-3 w-full" onClick={onOpenSession}>{ui(lang, 'openSession')} <ChevronIcon className="h-4 w-4" /></Btn>
-        )}
-      </Card>
+      {/* Shown only once she speaks, so the idle home screen has one hero: the mic. */}
+      {(speech.listening || heard.text || draft || showConfirm || sessionMinimized) && (
+        <Card>
+          <Title lang={lang} k="liveAudio" size="text-lg" right={lowConf && !speech.listening ? <Badge tone="due"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'noiseNote')}</Badge> : null} />
+          <p className="mt-2 min-h-[2.5rem] text-2xl font-normal leading-snug text-slate-900" aria-live="polite">
+            {speech.listening ? (speech.interim || <span className="text-slate-300">…</span>) : heard.text ? `“${heard.text}”` : null}
+          </p>
+          {draft && <div className="mt-3"><ExtractedChips draft={draft} lang={lang} /></div>}
+          {showConfirm && <div className="mt-4"><ConfirmButtons onSend={onSend} lang={lang} /></div>}
+          {sessionMinimized && (
+            <Btn variant="soft" className="mt-3 w-full" onClick={onOpenSession}>{ui(lang, 'openSession')} <ChevronIcon className="h-4 w-4" /></Btn>
+          )}
+        </Card>
+      )}
 
       <div ref={replyRef} className="scroll-mt-36">
-        <ReplyCard reply={reply} onReplay={onReplay} lang={lang} />
+        {/* The welcome line repeats the mic caption, so only real replies get a card. */}
+        {reply?.key !== 'welcome' && <ReplyCard reply={reply} onReplay={onReplay} lang={lang} />}
       </div>
 
       {children}

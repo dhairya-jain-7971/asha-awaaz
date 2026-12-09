@@ -130,6 +130,21 @@ const NOT_NAME = new Set([
   'cancel', 'please', 'whatsapp', 'are', 'what', 'did', 'come', 'her', 'his', 'for', 'at', 'to', 'a', 'an',
   'pahala', 'pahila', 'dusara', 'dusra', 'tisara', 'tisra', 'chautha', 'panchavan', 'pachava', 'chhatha', 'chatha', 'sahava',
   'athava', 'nauvan', 'navava', 'mahina', 'mahine', 'mahinyat',
+  // births: "सावित्री बाई को बेटा हुआ, वज़न 2.3 किलो"
+  'beta', 'beti', 'hua', 'huva', 'laraka', 'laraki', 'ladka', 'ladki', 'mulaga', 'mulagi', 'mulga', 'mulgi', 'jhala', 'jhale', 'bal',
+  'vazan', 'vajan', 'veight', 'weight', 'kilo', 'kg', 'gram', 'grams', 'boy', 'girl', 'son', 'daughter', 'had', 'gave', 'birth',
+  'born', 'delivered', 'delivery', 'dilivari', 'prasuti', 'prasav', 'janm', 'janam', 'paida', 'dhai', 'adhai', 'adich', 'derh', 'sarhe', 'sava', 'paune',
+  'newborn', 'gai', 'gayi', 'jhali', 'tyanna', 'yanna',
+  // Hb, weight, iron tablets
+  'hb', 'hemoglobin', 'ifa', 'iron', 'goli', 'goliyan', 'goliya', 'golya', 'tablet', 'tablets', 'lal', 'loh', 'lohachya', 'lohachi',
+  'di', 'diya', 'dili', 'dilya', 'dile', 'point', 'level', 'sadhe', 'wajan', 'vajan', 'vazan',
+  // danger signs
+  'jhatke', 'jhatake', 'jhatka', 'daura', 'daure', 'mirgi', 'miragi', 'fits', 'fit', 'phit', 'akadi', 'ali', 'aali', 'aaye', 'aae', 'aye',
+  'dhundhla', 'dhundla', 'dhundhala', 'dhundala', 'dikh', 'dikhta', 'dikhata', 'dikhai', 'andhera', 'andhuk', 'dhusar', 'disat', 'ankhon', 'aankhon',
+  'aage', 'age', 'saaf', 'saf', 'blurred', 'blurry', 'vision', 'fever', 'jvar', 'jwar', 'tap', 'taap', 'seizure', 'convulsions', 'had', 'she',
+  // "teeka lag gaya" / "ANC ho gaya" / "लस दिली"
+  'lag', 'laga', 'lagaya', 'gaya', 'gya', 'las', 'navajat', 'navjat', 'done', 'given', 'got', 'gave', 'kar', 'diya', 'chuka', 'chuki',
+  'zala', 'zali', 'jhale', 'his', 'vaccinated', 'completed', 'hbnc', 'bachche', 'bache',
 ].map(lightKey));
 
 export const isNameWord = (tok) => /^[a-z]{2,}$/.test(tok) && !NOT_NAME.has(tok);

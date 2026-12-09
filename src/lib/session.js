@@ -7,7 +7,7 @@ import { findPersonInText } from './fuzzy.js';
 
 export const VISIT_MODES = ['awaiting_missing_field', 'awaiting_field_confirmation', 'awaiting_confirmation', 'awaiting_risk_confirmation'];
 export const isVisitSession = (state) => VISIT_MODES.includes(state?.mode) && (state.mode === 'awaiting_risk_confirmation' || !!state.draft);
-export const isConfirmMode = (state) => ['awaiting_field_confirmation', 'awaiting_confirmation', 'awaiting_risk_confirmation', 'awaiting_reminder_confirmation', 'awaiting_more'].includes(state?.mode);
+export const isConfirmMode = (state) => ['awaiting_field_confirmation', 'awaiting_confirmation', 'awaiting_risk_confirmation', 'awaiting_reminder_confirmation', 'awaiting_more', 'awaiting_birth_confirmation', 'awaiting_done_confirmation'].includes(state?.mode);
 
 /** Shor (noise) presets – tap instead of speaking the BP. Labels flag, never diagnose. */
 export const BP_PRESETS = [

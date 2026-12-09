@@ -1,6 +1,7 @@
 // Local-first storage in IndexedDB (falls back to memory if unavailable).
 // Every write is also added to an offline sync queue; sync is simulated.
 import { buildSeed } from '../data/seed.js';
+import { normalizeStock } from './stock.js';
 
 const DB_NAME = 'asha-awaaz';
 const DB_VERSION = 1;
@@ -61,14 +62,23 @@ export async function loadAll() {
   const [patients, children, visits, reminders, syncQueue] = await Promise.all(
     ['patients', 'children', 'visits', 'reminders', 'syncQueue'].map(getAll),
   );
-  return { patients, children, visits, reminders, syncQueue };
+  // medicine stock lives in the meta store (no schema change); older installs start from the defaults
+  const stock = normalizeStock((await getAll('meta')).find((m) => m.id === 'stock')?.items);
+  return { patients, children, visits, reminders, syncQueue, stock };
 }
+
+/** The stored medicine stock. */
+export const getStock = async () => normalizeStock((await getAll('meta')).find((m) => m.id === 'stock')?.items);
+
+/** Save the medicine stock (and queue it for sync). */
+export const saveStock = (items) => saveAndQueue('meta', { id: 'stock', items: normalizeStock(items) });
 
 export async function seed() {
   const data = buildSeed(new Date());
   await putMany('patients', data.patients);
   await putMany('children', data.children);
   await putMany('visits', data.visits);
+  await put('meta', { id: 'stock', items: data.stock });
   await put('meta', { id: 'seeded', at: Date.now() });
 }
 

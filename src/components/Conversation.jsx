@@ -1,20 +1,21 @@
 // Conversation pieces shared by the Awaaz, Session and Teeka screens.
-import { ui, monthLabel, symptomLabel, shortDate, purposeLabel, localName } from '../lib/i18n.js';
+import { ui, monthLabel, symptomLabel, shortDate, purposeLabel, localName, sexLabel, weightText } from '../lib/i18n.js';
 import { isHighBP, RISK_CONFIG } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
 import { Card, Badge, Btn } from './ui.jsx';
-import { SpeakerIcon, CheckIcon, AlertIcon, CloseIcon, SmsIcon, CalendarIcon } from './Icons.jsx';
+import { SpeakerIcon, CheckIcon, AlertIcon, CloseIcon, SmsIcon, CalendarIcon, UsersIcon } from './Icons.jsx';
 
 /** What the app said: same words as spoken, replay button, green tick / red badge. */
 export function ReplyCard({ reply, onReplay, lang, compact = false }) {
   if (!reply) return null;
-  const tone = reply.risk ? 'border-red-300 bg-red-50' : reply.saved ? 'border-emerald-300 bg-emerald-50' : 'border-cyan-200 bg-cyan-50/60';
+  const tone = reply.risk ? 'border-red-300 bg-red-50' : reply.watch ? 'border-amber-300 bg-amber-50' : reply.saved ? 'border-emerald-300 bg-emerald-50' : 'border-cyan-200 bg-cyan-50/60';
   return (
     <div className={`rounded-2xl border-2 ${tone} ${compact ? 'p-3' : 'p-4'}`} aria-live="assertive">
-      {(reply.saved || reply.risk) && (
+      {(reply.saved || reply.risk || reply.watch) && (
         <div className="mb-2 flex flex-wrap gap-2">
           {reply.saved && <Badge tone="primary"><CheckIcon className="h-4 w-4" strokeWidth={3} /> {ui(lang, 'saved')}</Badge>}
           {reply.risk && <Badge tone="risk"><AlertIcon className="h-4 w-4" /> {ui(lang, 'highRisk')}</Badge>}
+          {reply.watch && <Badge tone="due"><AlertIcon className="h-4 w-4" /> {ui(lang, 'bpRising')}</Badge>}
         </div>
       )}
       <div className="flex items-start gap-3">
@@ -37,12 +38,12 @@ export function ExtractedChips({ draft, lang }) {
   if (!draft) return null;
   const high = isHighBP(draft.bp);
   const chips = [];
-  if (draft.name) chips.push(<Badge key="n" tone="info" className="text-sm">👤 {localName(lang, draft.name)}</Badge>);
+  if (draft.name) chips.push(<Badge key="n" tone="info" className="text-sm"><UsersIcon className="h-4 w-4" /> {localName(lang, draft.name)}</Badge>);
   if (draft.month) chips.push(<Badge key="m" tone="normal" className="text-sm">{monthLabel(lang, draft.month)}</Badge>);
   if (draft.bp) {
     chips.push(
       <Badge key="b" tone={high ? 'risk' : 'normal'} className="text-sm">
-        BP {formatBP(draft.bp)} {high && <span className="rounded bg-red-600 px-1 text-[10px] text-white">{ui(lang, 'high')}</span>}
+        BP {formatBP(draft.bp)} {high && <span className="rounded bg-red-600 px-1 text-xs text-white">{ui(lang, 'high')}</span>}
       </Badge>,
     );
   }
@@ -98,6 +99,32 @@ export function LastVisitCard({ visit, patient, onClose, lang }) {
         <dt className="text-slate-500">{ui(lang, 'month')}</dt><dd className="font-bold">{monthLabel(lang, visit.month)}</dd>
         <dt className="text-slate-500">{ui(lang, 'symptoms')}</dt><dd className="font-bold">{(visit.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</dd>
       </dl>
+    </Closable>
+  );
+}
+
+/** After a birth is saved: the baby, birth weight, and the newborn visit + vaccine dates. */
+export function BirthCard({ child, onClose, lang }) {
+  return (
+    <Closable title={ui(lang, 'birthTitle')} onClose={onClose} lang={lang} tone={child.lowBirthWeight ? 'risk' : 'primary'}>
+      <p className="text-lg font-bold text-slate-900">{localName(lang, child.name)}</p>
+      <div className="mt-1 flex flex-wrap gap-1.5">
+        <Badge tone="info">{sexLabel(lang, child.sex)}</Badge>
+        <Badge tone={child.lowBirthWeight ? 'risk' : 'normal'}>{ui(lang, 'birthWeight')}: {weightText(lang, child.birthWeight)}</Badge>
+        {child.lowBirthWeight && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'lowBirthWeight')}</Badge>}
+      </div>
+      <h4 className="mt-3 text-sm font-medium text-slate-500">{ui(lang, 'hbncTitle')}</h4>
+      <ul className="mt-1 grid grid-cols-4 gap-1.5 text-center">
+        {(child.hbnc || []).map((h) => (
+          <li key={h.day} className="rounded-lg bg-slate-50 px-1 py-1.5 ring-1 ring-slate-100">
+            <p className="text-xs font-medium text-slate-600">{ui(lang, 'hbncDay', h.day)}</p>
+            <p className="text-sm font-bold text-slate-900">{shortDate(h.due, lang)}</p>
+          </li>
+        ))}
+      </ul>
+      {child.vaccines?.[0] && (
+        <p className="mt-3 flex items-center gap-1 text-sm text-slate-600"><CalendarIcon className="h-4 w-4" /> {child.vaccines[0].name} · {shortDate(child.vaccines[0].due, lang)}</p>
+      )}
     </Closable>
   );
 }

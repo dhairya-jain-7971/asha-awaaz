@@ -3,7 +3,7 @@ import TopBar from './components/TopBar.jsx';
 import BottomNav, { FloatingMic } from './components/BottomNav.jsx';
 import Fallback from './components/Fallbacks.jsx';
 import DemoPanel from './components/DemoPanel.jsx';
-import { SmsCard, LastVisitCard, VaccineListCard } from './components/Conversation.jsx';
+import { SmsCard, LastVisitCard, VaccineListCard, BirthCard } from './components/Conversation.jsx';
 import AwaazScreen, { RecentList } from './screens/AwaazScreen.jsx';
 import SessionScreen from './screens/SessionScreen.jsx';
 import MareezScreen from './screens/MareezScreen.jsx';
@@ -15,6 +15,14 @@ import { isVisitSession, isConfirmMode } from './lib/session.js';
 import { markVaccineGiven, markSmsSent, dueStatus } from './lib/immunization.js';
 import { reply as makeReply, ui, localName, demoPhrase } from './lib/i18n.js';
 import { toISODate, dueVaccinations } from './lib/records.js';
+import { todayPlan } from './lib/plan.js';
+import { markHbncDone, markPncDone } from './lib/newborn.js';
+import { markAncDone } from './lib/done.js';
+import { withCurrentMonth, eddFromLMP } from './lib/lmp.js';
+import { addGrowth } from './lib/growth.js';
+import { applyStock, initialStock } from './lib/stock.js';
+import StockCard from './components/StockCard.jsx';
+import TodayPlanCard from './components/TodayPlan.jsx';
 import { LOW_INPUT_CONFIDENCE } from './lib/parse.js';
 import { VILLAGE } from './data/seed.js';
 import * as db from './lib/db.js';
@@ -28,7 +36,7 @@ import { MicIcon } from './components/Icons.jsx';
 const readPref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
 
-const EMPTY = { patients: [], children: [], visits: [], reminders: [], syncQueue: [] };
+const EMPTY = { patients: [], children: [], visits: [], reminders: [], syncQueue: [], stock: initialStock() };
 
 export default function App() {
   const [lang, setLangState] = useState(() => readPref('aa.lang', 'hi'));
@@ -66,7 +74,7 @@ export default function App() {
     setLangState(l);
     writePref('aa.lang', l);
     // re-render the last reply (and the one "dobara bolo" repeats) in the new language
-    const translate = (r) => (r?.src ? makeReply(l, r.src.key, r.src.args, { saved: r.saved, risk: r.risk }) : r);
+    const translate = (r) => (r?.src ? makeReply(l, r.src.key, r.src.args, { saved: r.saved, risk: r.risk, watch: r.watch }) : r);
     setReply((r) => (r ? translate(r) : makeReply(l, 'welcome')));
     if (convRef.current.lastReply) {
       convRef.current = { ...convRef.current, lastReply: translate(convRef.current.lastReply) };
@@ -77,6 +85,9 @@ export default function App() {
 
   const reload = useCallback(async () => {
     const all = await db.loadAll();
+    // the pregnancy month follows from the LMP, so it never goes stale
+    const today = new Date();
+    all.patients = all.patients.map((p) => withCurrentMonth(p, today));
     setData(all);
     return all;
   }, []);
@@ -120,24 +131,60 @@ export default function App() {
       } else if (e.type === 'saveVisit') {
         await db.saveAndQueue('visits', e.visit);
         const p = (await db.getAll('patients')).find((x) => x.id === e.visit.patientId);
-        if (p && e.visit.month && p.pregnancyMonth !== e.visit.month) await db.saveAndQueue('patients', { ...p, pregnancyMonth: e.visit.month });
+        if (p) {
+          // the latest month, Hb and weight live on the patient too (roster, profile, referral)
+          const patch = {};
+          if (e.visit.month && p.pregnancyMonth !== e.visit.month) patch.pregnancyMonth = e.visit.month;
+          if (typeof e.visit.hb === 'number') patch.hb = e.visit.hb;
+          if (typeof e.visit.weight === 'number') patch.weight = e.visit.weight;
+          if (e.visit.lmp) { patch.lmp = e.visit.lmp; patch.edd = eddFromLMP(e.visit.lmp); }
+          if (Object.keys(patch).length) await db.saveAndQueue('patients', { ...p, ...patch });
+        }
       } else if (e.type === 'markHighRisk') {
         const p = (await db.getAll('patients')).find((x) => x.id === e.patientId);
         if (p) await db.saveAndQueue('patients', { ...p, highRisk: true, riskReasons: [...new Set([...(p.riskReasons || []), ...e.reasons])], flaggedAt: Date.now() });
         const v = (await db.getAll('visits')).find((x) => x.id === e.visitId);
         if (v) await db.saveAndQueue('visits', { ...v, highRiskMarked: true });
+      } else if (e.type === 'recordBirth') {
+        await db.saveAndQueue('children', e.child);
+        const p = (await db.getAll('patients')).find((x) => x.id === e.motherId);
+        if (p) await db.saveAndQueue('patients', { ...p, delivered: true, deliveredOn: e.child.dob, babyId: e.child.id, nextANC: null, pnc: e.pnc || [] });
+        setCard({ type: 'birth', child: e.child });
+      } else if (e.type === 'markVaccineGiven' || e.type === 'markHbncDone') {
+        const child = (await db.getAll('children')).find((x) => x.id === e.childId);
+        if (child) {
+          const next = e.type === 'markVaccineGiven' ? markVaccineGiven(child, e.vaccine, new Date()) : markHbncDone(child, e.day, new Date());
+          await db.saveAndQueue('children', next);
+        }
+      } else if (e.type === 'markPncDone') {
+        const p = (await db.getAll('patients')).find((x) => x.id === e.patientId);
+        if (p) await db.saveAndQueue('patients', markPncDone(p, e.day, new Date()));
+      } else if (e.type === 'saveGrowth') {
+        const child = (await db.getAll('children')).find((x) => x.id === e.childId);
+        if (child) await db.saveAndQueue('children', addGrowth(child, e.entry));
+      } else if (e.type === 'updateStock') {
+        // read the stored value (not React state) so two quick updates both count
+        const stock = await db.getStock();
+        await db.saveStock(applyStock(stock, e.item, e.delta));
+      } else if (e.type === 'showStock') {
+        setCard({ type: 'stock' });
+      } else if (e.type === 'markAncDone') {
+        const p = (await db.getAll('patients')).find((x) => x.id === e.patientId);
+        if (p) await db.saveAndQueue('patients', markAncDone(p, e.nextANC, new Date()));
       } else if (e.type === 'saveReminder') {
         await db.saveAndQueue('reminders', e.reminder);
         setCard({ type: 'sms', reminder: e.reminder });
       } else if (e.type === 'showReport') {
         setTab('report');
+      } else if (e.type === 'showPlan') {
+        setTab('awaaz');
       } else if (e.type === 'showVaccines') {
         if (e.list.length) setCard({ type: 'vaccines', list: e.list });
       } else if (e.type === 'showLastVisit') {
         setCard({ type: 'lastVisit', visit: e.visit, patient: dataRef.current.patients.find((p) => p.id === e.visit.patientId) });
       }
     }
-    if (effects.some((e) => ['addPatient', 'saveVisit', 'markHighRisk', 'saveReminder'].includes(e.type))) await reload();
+    if (effects.some((e) => ['addPatient', 'saveVisit', 'markHighRisk', 'saveReminder', 'recordBirth', 'markVaccineGiven', 'markHbncDone', 'markAncDone', 'markPncDone', 'saveGrowth', 'updateStock'].includes(e.type))) await reload();
   }, [reload, lang]);
 
   /** The single pipeline: speech, demo chips and tap-buttons all come through here. */
@@ -233,6 +280,16 @@ export default function App() {
     await db.saveAndQueue('children', markVaccineGiven(child, vaccine, new Date()));
     await reload();
   };
+  const pncDone = async (patientId, day) => {
+    const p = dataRef.current.patients.find((x) => x.id === patientId);
+    if (p) await db.saveAndQueue('patients', markPncDone(p, day, new Date()));
+    await reload();
+  };
+  const hbncDone = async (childId, day) => {
+    const child = dataRef.current.children.find((c) => c.id === childId);
+    if (child) await db.saveAndQueue('children', markHbncDone(child, day, new Date()));
+    await reload();
+  };
   const smsSent = async (child, vaccine) => {
     await db.saveAndQueue('children', markSmsSent(child, vaccine));
     await reload();
@@ -281,13 +338,25 @@ export default function App() {
   const sessionDraft = conv.draft || (conv.mode === 'awaiting_risk_confirmation' ? lastDraftRef.current : null);
   const chipsDraft = conv.draft || (reply?.saved || conv.mode === 'awaiting_risk_confirmation' ? lastDraftRef.current : null);
   const fallback = fallbackFor(conv);
-  const pickPeople = conv.mode === 'awaiting_reminder_field' ? [...data.patients, ...data.children] : data.patients;
+  const pickPeople = conv.mode === 'awaiting_reminder_field' ? [...data.patients, ...data.children]
+    : conv.mode === 'awaiting_done_field'
+      ? (conv.done?.kind === 'anc' ? data.patients.filter((p) => !p.delivered) : conv.done?.kind === 'pnc' ? data.patients.filter((p) => p.delivered) : data.children)
+    : conv.mode === 'awaiting_growth_field' ? data.children
+      : data.patients;
   const lowConf = !!heard.text && heard.confidence < LOW_INPUT_CONFIDENCE;
   const highRiskCount = data.patients.filter((p) => p.highRisk).length;
   const todayISO = toISODate(new Date());
   const lateVaccines = dueVaccinations(data.children, new Date()).filter((v) => dueStatus(v.due).kind === 'late').length;
   const profile = data.patients.find((p) => p.id === profileId);
   const tapAction = (action) => handle({ action, source: 'tap' });
+  const plan = todayPlan({ ...data, today: new Date() });
+  const planCard = (
+    <TodayPlanCard
+      plan={plan} patients={data.patients} lang={lang}
+      onHear={() => tapAction('today_plan')} onVisit={startVisitFor} onVaccines={() => goTab('teeka')} onHbncDone={hbncDone} onPncDone={pncDone}
+    />
+  );
+  const stockCard = <StockCard stock={data.stock} lang={lang} onHear={() => tapAction('stock')} highlight={card?.type === 'stock'} />;
 
   dialogOpenRef.current = view.showPopup || !!profile;
 
@@ -301,7 +370,10 @@ export default function App() {
           person={[...data.patients, ...data.children].find((p) => p.id === card.reminder.personId)}
         />
       )}
+      {card?.type === 'birth' && <BirthCard child={card.child} lang={lang} onClose={() => setCard(null)} />}
       {card?.type === 'lastVisit' && <LastVisitCard visit={card.visit} patient={card.patient} lang={lang} onClose={() => setCard(null)} />}
+      {!isWeb && planCard}
+      {!isWeb && stockCard}
       {demo && <DemoPanel lang={lang} onSend={handle} offline={forcedOffline} setOffline={setForcedOffline} onReset={resetDemo} />}
       <p className="px-2 text-center text-xs text-slate-500">{ui(lang, 'disclaimer')}</p>
     </>
@@ -314,7 +386,7 @@ export default function App() {
   };
   const sessionProps = {
     lang, conv, draft: sessionDraft, reply, onReplay: replay, heard, speech, recognitionSupported,
-    onSend: send, onAction: tapAction, patients: data.patients, fallback, online,
+    onSend: send, onAction: tapAction, patients: data.patients, visits: data.visits, fallback, online,
   };
   const mareez = (
     <MareezScreen
@@ -351,6 +423,8 @@ export default function App() {
               </div>
             </Card>
           )}
+          {planCard}
+          {stockCard}
           <RecentList lang={lang} recent={recent} patients={data.patients} grid />
         </div>
       </div>

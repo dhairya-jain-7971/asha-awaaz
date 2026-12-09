@@ -1,9 +1,12 @@
 // Patient profile bottom sheet: details, visit history, Ambulance 108,
 // birth-kit checklist and a simulated referral summary. Flags only, no diagnosis.
 import { useState } from 'react';
-import { ui, monthLabel, shortDate, symptomLabel, localName } from '../lib/i18n.js';
+import { ui, monthLabel, shortDate, symptomLabel, localName, weightText } from '../lib/i18n.js';
 import { isNearDelivery, weeksFromMonth, progressPercent } from '../lib/roster.js';
-import { isHighBP } from '../lib/risk.js';
+import BPTrendChart from '../components/BPTrendChart.jsx';
+import { isHighBP, isLowHb } from '../lib/risk.js';
+import { pendingPnc } from '../lib/newborn.js';
+import { toISODate } from '../lib/records.js';
 import { formatBP } from '../lib/normalize.js';
 import { VILLAGE } from '../data/seed.js';
 import { Badge, Btn, Avatar, ProgressBar } from '../components/ui.jsx';
@@ -53,6 +56,9 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
   const [view, setView] = useState('profile');
   const [kit, setKit] = useState(() => readKit(p.id));
   const near = isNearDelivery(p);
+  // the PNC check due now (a missed one is overtaken), else the next upcoming one
+  const todayISO = toISODate(new Date());
+  const nextPnc = p.delivered ? pendingPnc(p) || (p.pnc || []).find((x) => !x.done && x.due > todayISO) : null;
   const history = visits.filter((v) => v.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date));
   const items = ui(lang, 'kitItems');
   const toggle = (i) => {
@@ -69,11 +75,12 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
           <Avatar name={localName(lang, p.name)} tone={p.highRisk ? 'risk' : near ? 'due' : 'primary'} size="h-14 w-14 text-lg" />
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-bold leading-tight">{localName(lang, p.name)}</h2>
-            <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
+            <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {p.delivered ? ui(lang, 'statusDelivered') : monthLabel(lang, p.pregnancyMonth)}</p>
             <div className="mt-1 flex flex-wrap gap-1">
+              {p.delivered && <Badge tone="primary">{ui(lang, 'statusDelivered')}</Badge>}
               {p.highRisk && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'statusHigh')}</Badge>}
               {near && <Badge tone="due">{ui(lang, 'statusDueSoon')}</Badge>}
-              {!p.highRisk && !near && <Badge tone="normal">{ui(lang, 'statusNormal')}</Badge>}
+              {!p.highRisk && !near && !p.delivered && <Badge tone="normal">{ui(lang, 'statusNormal')}</Badge>}
             </div>
           </div>
           <button type="button" onClick={onClose} aria-label={ui(lang, 'close')} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 ring-1 ring-slate-200">
@@ -97,15 +104,24 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
             )}
 
             <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
-              <div className="mb-1 flex justify-between text-xs font-normal text-slate-500">
-                <span>~{ui(lang, 'weeks', weeksFromMonth(p.pregnancyMonth))}</span><span>{ui(lang, 'progress', progressPercent(p.pregnancyMonth))}</span>
-              </div>
-              <ProgressBar percent={progressPercent(p.pregnancyMonth)} />
+              {!p.delivered && (
+                <>
+                  <div className="mb-1 flex justify-between text-xs font-normal text-slate-500">
+                    <span>~{ui(lang, 'weeks', weeksFromMonth(p.pregnancyMonth))}</span><span>{ui(lang, 'progress', progressPercent(p.pregnancyMonth))}</span>
+                  </div>
+                  <ProgressBar percent={progressPercent(p.pregnancyMonth)} />
+                </>
+              )}
               <div className="mt-2">
                 <Row label={ui(lang, 'husband')}>{localName(lang, p.husband)}</Row>
                 <Row label={ui(lang, 'phone')}><a href={`tel:${p.phone}`} className="inline-flex min-h-[44px] items-center gap-1 text-emerald-700"><PhoneIcon className="h-4 w-4" /> {ui(lang, 'call')}</a></Row>
-                <Row label={ui(lang, 'hb')}><span className={p.hb < 9 ? 'text-red-600' : ''}>{p.hb ?? '—'}</span></Row>
-                <Row label={ui(lang, 'nextAnc')}>{p.nextANC ? shortDate(p.nextANC, lang) : '—'}</Row>
+                <Row label={ui(lang, 'hb')}><span className={isLowHb(p.hb) ? 'text-red-600' : ''}>{p.hb ?? '—'}</span></Row>
+                {p.weight && <Row label={ui(lang, 'motherWeight')}>{weightText(lang, p.weight)}</Row>}
+                {p.lastANC && <Row label={ui(lang, 'lastAnc')}>{shortDate(p.lastANC, lang)}</Row>}
+                {p.lmp && <Row label={ui(lang, 'lmp')}>{shortDate(p.lmp, lang)}</Row>}
+                {p.edd && !p.delivered && <Row label={ui(lang, 'edd')}>{shortDate(p.edd, lang)}</Row>}
+                {nextPnc && <Row label={ui(lang, 'postnatal')}>{ui(lang, 'hbncDay', nextPnc.day)} · {shortDate(nextPnc.due, lang)}</Row>}
+                {!p.delivered && <Row label={ui(lang, 'nextAnc')}>{p.nextANC ? shortDate(p.nextANC, lang) : '—'}</Row>}
               </div>
             </div>
 
@@ -136,14 +152,18 @@ export default function PatientProfile({ patient: p, visits, lang, onClose, onVi
               </div>
             )}
 
+            <BPTrendChart visits={history} lang={lang} />
+
             <div className="rounded-2xl bg-white p-3 ring-1 ring-slate-100">
               <p className="mb-1 font-bold">{ui(lang, 'history')}</p>
               {!history.length && <p className="text-sm text-slate-500">—</p>}
               <ul className="divide-y divide-slate-100">
                 {history.slice(0, 5).map((v) => (
                   <li key={v.id} className="flex items-center justify-between gap-2 py-2 text-sm">
-                    <span className="font-normal">{shortDate(v.date, lang)}</span>
-                    <span className={isHighBP(v.bp) ? 'font-bold text-red-600' : 'text-slate-700'}>BP {formatBP(v.bp)}</span>
+                    <span className="font-normal">{shortDate(v.date, lang)}{v.postnatal && <span className="block text-xs text-slate-500">{ui(lang, 'postnatal')}</span>}</span>
+                    <span className={isHighBP(v.bp) ? 'font-bold text-red-600' : 'text-slate-700'}>
+                      BP {formatBP(v.bp)}{typeof v.hb === 'number' && <span className={isLowHb(v.hb) ? ' font-bold text-red-600' : ''}> · Hb {v.hb}</span>}
+                    </span>
                     <span className="truncate text-slate-500">{(v.symptoms || []).map((s) => symptomLabel(lang, s)).join(', ') || '—'}</span>
                   </li>
                 ))}

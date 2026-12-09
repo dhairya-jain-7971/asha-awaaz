@@ -1,0 +1,41 @@
+==============================================================
+  ASHA-AWAAZ  -  CHECKPOINT                     5 Dec 2026
+==============================================================
+
+  FEATURES ADDED
+  --------------------------------------------------------------
+  29 Nov   Voice visit logging (name, month, BP, symptoms)
+  29 Nov   Hindi / Marathi / English understanding
+  29 Nov   High-risk flagging for the ANM
+  29 Nov   Vaccines due, reminders, monthly report
+  29 Nov   Works offline (PWA)
+  29 Nov   New UI + desktop view modes
+  30 Nov   Clear mic error messages
+
+  05 Dec   Today's plan     - who to visit today, urgent first
+  05 Dec   Births           - record baby by voice, newborn
+                              visits, flag weight < 2.5 kg
+  05 Dec   BP rising        - warn when BP goes up since last
+                              visit, BP trend chart
+
+  09 Dec   Hb, weight, iron - say "Hb 8, vazan 52 kilo, aayran
+                              ki 30 goli"; Hb < 9 flagged for ANM
+  09 Dec   Danger signs     - fits, blurred vision, fever now
+                              flag high-risk
+  09 Dec   Mark done        - "Aarav ko teeka lag gaya", newborn
+                              visit done, ANC done (next ANC booked)
+  09 Dec   Due date (EDD)   - "aakhri mahwari 10 June" -> due date,
+                              month updates by itself
+  09 Dec   PNC              - mother's check-ups after delivery on
+                              newborn-visit days; on today's plan
+  09 Dec   Child growth     - "Kabir ka vajan 3.6 kilo", WHO weight
+                              for age, underweight flagged
+  09 Dec   Medicine stock   - iron, ORS, condoms, pills; "stock
+                              kitna hai", "50 ORS mile", "2 ORS diye"
+
+  FUTURE FEATURES
+  --------------------------------------------------------------
+  [ ]  Voice that works without internet
+  [ ]  Scan MCP card photo to fill details
+  [ ]  ANM can send notes back to the ASHA
+==============================================================

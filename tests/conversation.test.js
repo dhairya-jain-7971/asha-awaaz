@@ -202,3 +202,26 @@ describe('ask, remind, report', () => {
     expect(s1.reply.text.split(/\s+/).length).toBeLessThan(12);
   });
 });
+
+describe('BP rising since the last visit', () => {
+  it('Rekha 118/76 -> 134/86: saved, told it is rising, not asked to mark high-risk', () => {
+    const [s1, s2] = run(['रेखा कुमारी, पाँचवां महीना, BP 134/86', 'हाँ']);
+    expect(s1.state.mode).toBe('awaiting_confirmation');
+    expect(s2.effects.map((e) => e.type)).toEqual(['saveVisit']);
+    expect(s2.effects[0].visit).toMatchObject({ flagged: true, bpRising: { from: { systolic: 118, diastolic: 76 } } });
+    expect(s2.reply.text).toBe('सेव हो गया। पिछली बार BP 118 बटा 76 था, अब BP 134 बटा 86। BP बढ़ रहा है, ANM को बताइए।');
+    expect(s2.reply).toMatchObject({ saved: true, watch: true });
+    expect(s2.state.mode).toBe('idle');
+  });
+
+  it('a small change is just saved', () => {
+    const [, s2] = run(['रेखा कुमारी, पाँचवां महीना, BP 122/78', 'हाँ']);
+    expect(s2.reply.text).toBe('सेव हो गया, दीदी।');
+    expect(s2.effects[0].visit.bpRising).toBeUndefined();
+  });
+
+  it('a new patient has no previous BP to compare', () => {
+    const [, s2] = run(['Khatoon Bano, 5th month, BP 134/86', 'haan', 'haan']);
+    expect(s2.reply.text).not.toContain('बढ़ रहा');
+  });
+});

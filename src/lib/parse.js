@@ -3,6 +3,7 @@
 import riskConfig from '../config/risk.json';
 import { normalizeTokens, parseBP, hasPhrase, lightKey, isPlausibleBP } from './normalize.js';
 import { findPersonInText, guessNewName, HIGH_CONFIDENCE } from './fuzzy.js';
+import { parseLMP } from './lmp.js';
 
 export const LOW_INPUT_CONFIDENCE = 0.6;
 
@@ -76,22 +77,136 @@ export function parseSymptoms(input) {
   return found;
 }
 
+// ------------------------------------------- Hb, mother's weight, iron tablets
+// "Hb 9.5", "हीमोग्लोबिन साढ़े नौ", "वज़न 52 किलो", "आयरन की 30 गोली", "लाल गोली दी".
+// "9.5" reaches us as the tokens "9 5" (punctuation is stripped in normalize).
+const set = (list) => new Set(list.map(lightKey));
+const HB_WORDS = set(['hb', 'hemoglobin', 'haemoglobin', 'himoglobin', 'hemoglobin', 'heemoglobin', 'hemogloben']);
+const WEIGHT_WORDS = set(['vajan', 'vazan', 'wajan', 'wazan', 'weight', 'vajn', 'vojan']);
+const KG_WORDS = set(['kilo', 'kg', 'kgs', 'kilogram', 'kilograms', 'kilogr']);
+const IFA_WORDS = set(['ifa', 'iron', 'ayaran', 'aayaran', 'airan', 'aairan', 'loh', 'lohachya', 'lohachi']);
+const TABLET_WORDS = set(['goli', 'goliyan', 'goliya', 'golian', 'golya', 'goliyaan', 'tablet', 'tablets', 'tab', 'tabs', 'golyaa']);
+const DECIMAL_WORDS = set(['point', 'dashamlav', 'dashamalav', 'dashansh', 'dasamlav']);
+const HALF_WORDS = set(['sadhe', 'sarhe', 'sade', 'sare', 'sadhe']);
+// small words that may sit between the label and the number: "Hb hai 9", "वज़न है 52"
+const FILLERS = set(['hai', 'he', 'ahe', 'aahe', 'is', 'was', 'ka', 'ki', 'ke', 'cha', 'chi', 'che', 'level', 'tha', 'thi', 'of', 'about', 'lagbhag', 'karib']);
+const isInt = (t) => /^\d+$/.test(t || '');
+
+/** A number starting at tokens[i]: "9", "9 5" (= 9.5), "9 point 5", "sadhe 9". Returns { value, end } or null. */
+function readNumber(tokens, i, { decimals = true } = {}) {
+  let j = i;
+  let half = 0;
+  if (HALF_WORDS.has(tokens[j])) { half = 0.5; j++; }
+  if (!isInt(tokens[j])) return null;
+  let value = Number(tokens[j]);
+  let end = j + 1;
+  if (decimals && !half) {
+    if (DECIMAL_WORDS.has(tokens[end]) && isInt(tokens[end + 1])) { value = Number(`${tokens[j]}.${tokens[end + 1]}`); end += 2; }
+    else if (isInt(tokens[end]) && tokens[end].length === 1 && !isMonthWord(tokens[end + 1])) { value = Number(`${tokens[j]}.${tokens[end]}`); end += 1; }
+  }
+  return { value: value + half, end };
+}
+
+/** Number right after a label word, allowing one filler word in between. */
+function numberAfter(tokens, at, opts) {
+  for (let k = at + 1; k <= at + 2 && k < tokens.length; k++) {
+    const n = readNumber(tokens, k, opts);
+    if (n) return { ...n, start: k };
+    if (!FILLERS.has(tokens[k]) && !HALF_WORDS.has(tokens[k])) break;
+  }
+  return null;
+}
+
+const inRange = (v, min, max) => (typeof v === 'number' && v >= min && v <= max ? v : null);
+const round1 = (v) => Math.round(v * 10) / 10;
+
+/**
+ * Hb, mother's weight and iron (IFA) tablets mentioned in a visit sentence.
+ * Returns { hb, weight, ifa, spans } — ifa is a tablet count, or true for
+ * "iron tablets given" without a number. spans are the [start, end) token
+ * ranges used, so the numbers are not read again as BP or month.
+ */
+export function parseMeasures(input) {
+  const tokens = Array.isArray(input) ? input : normalizeTokens(input);
+  const out = { hb: null, weight: null, ifa: null, spans: [] };
+
+  const hbAt = tokens.findIndex((t) => HB_WORDS.has(t));
+  if (hbAt !== -1) {
+    const n = numberAfter(tokens, hbAt);
+    const hb = n && inRange(n.value, riskConfig.hb.plausibleMin, riskConfig.hb.plausibleMax);
+    if (hb) { out.hb = round1(hb); out.spans.push([hbAt, n.end]); }
+  }
+
+  const wAt = tokens.findIndex((t) => WEIGHT_WORDS.has(t));
+  const kgAt = tokens.findIndex((t) => KG_WORDS.has(t));
+  const { min: wMin, max: wMax } = riskConfig.plausibleWeight;
+  if (wAt !== -1) {
+    const n = numberAfter(tokens, wAt);
+    const w = n && inRange(n.value, wMin, wMax);
+    if (w) out.weight = round1(w);
+    if (w) out.spans.push([wAt, KG_WORDS.has(tokens[n.end]) ? n.end + 1 : n.end]);
+  }
+  if (out.weight === null && kgAt > 0) {
+    // "52 kilo", "52 5 kilo" (52.5)
+    const from = isInt(tokens[kgAt - 2]) && tokens[kgAt - 1].length === 1 ? kgAt - 2 : kgAt - 1;
+    const n = readNumber(tokens, from);
+    const w = n && n.end === kgAt && inRange(n.value, wMin, wMax);
+    if (w) { out.weight = round1(w); out.spans.push([from, kgAt + 1]); }
+  }
+
+  const ifaAt = tokens.findIndex((t) => IFA_WORDS.has(t));
+  const lalGoli = tokens.findIndex((t, i) => t === 'lal' && TABLET_WORDS.has(tokens[i + 1]));
+  const at = ifaAt !== -1 ? ifaAt : lalGoli;
+  if (at !== -1) {
+    const { min, max } = riskConfig.plausibleIfa;
+    const tabAt = tokens.findIndex((t, i) => i >= at && TABLET_WORDS.has(t));
+    let count = null;
+    let span = [at, tabAt !== -1 ? tabAt + 1 : at + 1];
+    // "30 goli" / "IFA 30" / "30 IFA goli"
+    if (tabAt > 0 && isInt(tokens[tabAt - 1])) { count = Number(tokens[tabAt - 1]); span = [Math.min(at, tabAt - 1), tabAt + 1]; }
+    if (count === null) {
+      const n = numberAfter(tokens, at, { decimals: false });
+      if (n) { count = n.value; span = [at, Math.max(n.end, span[1])]; }
+    }
+    if (count === null && isInt(tokens[at - 1])) { count = Number(tokens[at - 1]); span = [at - 1, span[1]]; }
+    if (count !== null) count = inRange(count, min, max);
+    // a count that is not plausible is dropped; the word alone still means "given"
+    // "आयरन की गोली नहीं दी" / "iron not given": nothing recorded
+    const negated = tokens.slice(span[1], span[1] + 3).some((t) => NEGATIONS.includes(t));
+    out.ifa = negated ? null : count ?? true;
+    out.spans.push(span);
+  }
+  return out;
+}
+
+/** Tokens with the Hb / weight / iron-tablet phrases removed (before reading BP or month leniently). */
+export function stripMeasures(input) {
+  const tokens = Array.isArray(input) ? input : normalizeTokens(input);
+  const { spans } = parseMeasures(tokens);
+  if (!spans.length) return tokens;
+  return tokens.filter((_, i) => !spans.some(([s, e]) => i >= s && i < e));
+}
+
 /** True if swelling is said to be in the feet ("pair mein soojan"). */
 export const mentionsFeet = (tokens) => ['pair', 'pairo', 'pairon', 'paon', 'pav', 'payala', 'feet', 'leg', 'legs', 'pao'].map(lightKey).some((w) => tokens.includes(w));
 
 /**
  * Parse a visit utterance.
- * Returns { name, patientId, isNew, month, bp, symptoms, feet, lowConfidence: [] , nameScore }
+ * Returns { name, patientId, isNew, month, bp, hb, weight, ifa, symptoms, feet, lowConfidence: [] , nameScore }
  * Fields that are not found are null. lowConfidence lists fields that
  * must be read back and confirmed before use.
  */
-export function parseVisit(text, { patients = [], confidence = 1 } = {}) {
+export function parseVisit(text, { patients = [], confidence = 1, today = new Date() } = {}) {
   const tokens = normalizeTokens(text);
   const lowInput = confidence < LOW_INPUT_CONFIDENCE;
   const result = {
-    name: null, patientId: null, isNew: false, month: null, bp: null,
+    name: null, patientId: null, isNew: false, month: null, bp: null, hb: null, weight: null, ifa: null,
     symptoms: parseSymptoms(tokens), feet: mentionsFeet(tokens), lowConfidence: [], nameScore: 0,
   };
+  const measures = parseMeasures(tokens);
+  for (const k of ['hb', 'weight', 'ifa']) result[k] = measures[k];
+  // "आखिरी माहवारी 10 जून" -> LMP (the due date and month follow from it)
+  result.lmp = parseLMP(tokens, today);
 
   const match = findPersonInText(tokens, patients);
   if (match) {
@@ -120,10 +235,18 @@ export function parseVisit(text, { patients = [], confidence = 1 } = {}) {
  * "nahi, 8 mahina" -> month 8, "nahi, Rekha" -> name.
  * Only the field that was mentioned is returned in `patch`.
  */
-export function parseCorrection(text, current, { patients = [], confidence = 1 } = {}) {
-  const tokens = normalizeTokens(text);
+export function parseCorrection(text, current, { patients = [], confidence = 1, today = new Date() } = {}) {
+  const all = normalizeTokens(text);
   const patch = {};
   const fields = [];
+
+  // "nahi, Hb 10" / "nahi, vajan 55" / "nahi, 40 goli"
+  const measures = parseMeasures(all);
+  for (const k of ['hb', 'weight', 'ifa']) if (measures[k] !== null) { patch[k] = measures[k]; fields.push(k); }
+  const lmp = parseLMP(all, today);
+  if (lmp) { patch.lmp = lmp; fields.push('lmp'); }
+  // the rest is read without those numbers, so "Hb 9" is never taken as month 9
+  const tokens = stripMeasures(all);
 
   const bp = parseBP(tokens) || (tokens.includes('bp') ? null : parseBP(tokens, { lenient: true }));
   const month = parseMonth(tokens);

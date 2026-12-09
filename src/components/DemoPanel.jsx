@@ -3,7 +3,7 @@ import { ui, demoChips } from '../lib/i18n.js';
 
 
 const TONES = {
-  green: 'bg-emerald-600 text-white ring-emerald-600',
+  green: 'bg-emerald-700 text-white ring-emerald-700',
   cyan: 'bg-cyan-50 text-cyan-900 ring-cyan-300',
   neutral: 'bg-slate-50 text-slate-700 ring-slate-300',
   default: 'bg-white text-slate-900 ring-emerald-200',

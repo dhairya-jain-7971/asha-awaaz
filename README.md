@@ -43,10 +43,16 @@ Voice input works best in **Chrome** (desktop or Android). In browsers without t
 |---|---|---|---|---|
 | ![Awaaz](docs/screenshots/1-awaaz.png) | ![Voice session](docs/screenshots/2-session-risk.png) | ![Mareez](docs/screenshots/3-mareez.png) | ![Teeka](docs/screenshots/4-teeka.png) | ![Report](docs/screenshots/5-report.png) |
 
-- **Awaaz:** greeting, high-risk alert strip ("देखो" / "पहा" / "View" opens the roster filtered to high-risk), big green mic with waveform rings, the "आपकी आवाज़ (Live Audio)" card with extracted chips, the **सही है ✓ / ठीक करें** buttons (same as saying "haan"/"nahi"), and the 4 most recent records.
-- **Voice Session:** opens on its own while a visit is being logged. Shows the heard sentence, "Extracted from your voice" with a match %, patient, gestation, BP (HIGH badge at 140/90 or above), observed signs with "Red Flag", the high-risk question with two big buttons, the PHC/ANM link card, and **quick BP presets** for when noise stops voice from working.
-- **Mareez:** stat tiles from real data, voice search (fuzzy name matching), filters (all / high-risk / 3rd trimester), patient cards with pregnancy progress, last visit, next ANC, a status badge, and "Boliye Visit" / "Profile Dekho". The profile shows **Ambulance 108** (tel: link) and a **Birth Kit Check** for 9th-month patients, and a simulated **Referral Form** for high-risk patients.
+- **Awaaz:** greeting, high-risk alert strip ("देखो" / "पहा" / "View" opens the roster filtered to high-risk), big green mic with waveform rings, the "आपकी आवाज़ (Live Audio)" card with extracted chips, the **सही है ✓ / ठीक करें** buttons (same as saying "haan"/"nahi"), **today's plan** (see below), and the 4 most recent records.
+- **Voice Session:** opens on its own while a visit is being logged. Shows the heard sentence, "Extracted from your voice" with a match %, patient, gestation, BP (HIGH badge at 140/90 or above), observed signs with "Red Flag", **the previous BP ("पिछली बार: 118/76") with a "BP बढ़ रहा है" badge when it has gone up**, the high-risk question with two big buttons, the PHC/ANM link card, and **quick BP presets** for when noise stops voice from working.
+- **Mareez:** stat tiles from real data, voice search (fuzzy name matching), filters (all / high-risk / 3rd trimester), patient cards with pregnancy progress, last visit (with a **BP rising** badge), next ANC, a status badge (including **delivered**), and "Boliye Visit" / "Profile Dekho". The profile shows **Ambulance 108** (tel: link) and a **Birth Kit Check** for 9th-month patients, and a simulated **Referral Form** for high-risk patients. Every profile with two or more visits has a **BP trend chart** (systolic and diastolic lines, the 140/90 limits dashed, tap a visit to read it).
 - **Teeka / Report:** a voice query card, urgent due children (DUE TODAY / N DAYS LATE / IN N DAYS), Call mother, two-tap **Mark given ✓**, SMS reminder, village coverage %. The Monthly ANM Report has 4 tiles, the visit table, **Download CSV** and **Send on WhatsApp** (opens a `wa.me` link; nothing is sent by the app).
+
+### Today's plan, births and BP trends
+
+- **Today's plan ("आज किसके घर जाना है?" / "आज कोणाच्या घरी जायचे आहे?" / "Whom should I visit today?").** One entry per person, most urgent first: high-risk women and low-birth-weight babies, then 9th-month women and newborn home visits, then overdue ANC, overdue vaccines, ANC due today, vaccines due today, and reminders set for today. Asked by voice (or with the card's **सुनाओ** button), it reads 5 names with the total and offers the rest. The card on the home screen shows why each person is on it, a mic button to log her visit, and a vaccine button for children. Logic: `src/lib/plan.js`.
+- **Births ("सावित्री बाई को बेटा हुआ, वज़न 2.3 किलो").** The app finds the mother, boy or girl and the birth weight (2.3 किलो, ढाई / अडीच किलो, दो किलो तीन सौ ग्राम, 2300 ग्राम, सवा दो…), asks for anything missing (with tap-buttons after two misses), reads it back and saves only after "हाँ". Saving adds the baby ("सावित्री बाई का बच्चा") with the vaccine schedule from today and the 7 **HBNC newborn home visits** (days 1, 3, 7, 14, 21, 28, 42), and marks the mother delivered. **A birth weight under 2.5 kg is flagged for the ANM.** Due newborn visits appear in today's plan with a two-tap **विज़िट हो गई ✓**. The monthly report and CSV count births and low birth weight. Logic: `src/lib/newborn.js`.
+- **BP rising.** When a BP is still under 140/90 but is up by at least 15 systolic or 10 diastolic since her previous visit (`bpRise` in `risk.json`), the visit is saved and she hears *"पिछली बार BP 118 बटा 76 था, अब BP 134 बटा 86। BP बढ़ रहा है, ANM को बताइए।"*. She is not asked to mark high-risk for a rise alone. Decimal numbers are spoken with दशमलव / दशांश / point.
 
 Colours stay calm (white cards on mint/cyan, emerald and teal for actions and normal status, sky for information). **Red is used only for high-risk and overdue items, and amber only for time-critical ones** (due today, delivery near, offline).
 
@@ -109,7 +115,10 @@ Tap **Demo** in the top bar. Every chip goes through the **exact same** parsing 
 | 10 | **मासिक ANM रिपोर्ट** tab | Tiles, table, **CSV डाउनलोड करें**, **WhatsApp पर भेजो**. The dark voice bar ("रिपोर्ट WhatsApp पर भेजो") does the same by voice. |
 | 11 | Chip **कल रेखा को याद दिला देना, ANC चेकअप है**, then **हाँ** | *"रेखा कुमारी, कल, ANC चेकअप। सही है?"* then an SMS preview card. |
 | 12 | Tick **ऑफ़लाइन टेस्ट**, log a visit, untick it | The pill turns amber ("ऑफ़लाइन · N बाकी"), then syncs when you go back online. |
-| 13 | Switch to **MR**, then **EN** | The chips, screens and voice switch to real Marathi, then plain English (e.g. *"हो"*, *"नाही, 130"*, *"Yes"*, *"No, 130"*). |
+| 13 | Chip **आज किसके घर जाना है?** | *"आज 6 घर जाना है। मीना कुमारी, …, आरव। और सुनेंगी?"* The **आज का प्लान** card lists all six with reasons. |
+| 14 | Chip **सावित्री बाई को बेटा हुआ, वज़न 2.3 किलो**, then **सही है ✓** | Readback *"सावित्री बाई, बेटा, वज़न 2.3 किलो। सही है?"*, then the red low-birth-weight message and the **जन्म दर्ज हुआ** card with the newborn visit dates. The baby moves to the top of today's plan. |
+| 15 | Chip **रेखा कुमारी, पाँचवां महीना, BP 134/86**, then **सही है ✓** | Amber *"BP बढ़ रहा है"* reply. On **मरीज़**, Rekha's card shows the badge, and her profile shows the BP trend chart. |
+| 16 | Switch to **MR**, then **EN** | The chips, screens and voice switch to real Marathi, then plain English (e.g. *"हो"*, *"नाही, 130"*, *"Yes"*, *"No, 130"*). |
 
 On a desktop, pick **Continue with mobile frame** in the first-visit dialog to follow the steps exactly as written. The same Demo chips also work in the web layout, where the Voice Session appears in the right-hand column. Switch language (हिं / MR / EN) in the top bar. Every label and reply is in `src/lib/i18n.js`. **Reset demo data** restores the seeded village.
 
@@ -130,7 +139,8 @@ speech / demo chip / tap button
         ▼
  conversation.js  state machine: idle → awaiting_missing_field → awaiting_field_confirmation
                   → awaiting_confirmation → awaiting_risk_confirmation  (+ awaiting_more,
-                  awaiting_reminder_field, awaiting_reminder_confirmation)
+                  awaiting_reminder_field, awaiting_reminder_confirmation,
+                  awaiting_birth_field, awaiting_birth_confirmation)
         ▼
  { reply, effects }  → UI speaks the reply and applies effects (save to IndexedDB, queue sync)
 ```
@@ -148,11 +158,14 @@ speech / demo chip / tap button
 | `src/lib/records.js` | Vaccines due, last visit, monthly report, CSV, WhatsApp link |
 | `src/lib/roster.js` | Roster stats, filters, fuzzy voice search, pregnancy progress / weeks / trimester |
 | `src/lib/immunization.js` | Due badges, mark-as-given, SMS-sent flag, village coverage % |
+| `src/lib/plan.js` | Today's plan: who to visit, most urgent first |
+| `src/lib/newborn.js` | Birth parsing (mother, boy/girl, weight), newborn record, vaccine + HBNC schedule, low birth weight |
+| `src/components/BPTrendChart.jsx` | BP trend chart in the patient profile |
 | `src/lib/session.js` | Voice Session helpers: BP quick presets turned into correction text, extraction match %, risk summary |
 | `src/screens/` | Awaaz, Voice Session, Mareez (+ patient profile), Teeka & Report screens |
 | `src/lib/db.js` | IndexedDB storage plus offline sync queue (simulated sync) |
 | `src/hooks/useSpeech.js` | Web Speech API recognition and speechSynthesis |
-| `src/data/seed.js` | 1 village, 15 pregnant women, 10 children, past visits |
+| `src/data/seed.js` | 1 village, 15 pregnant women, 10 children, past visits (older ones for Sunita, Rekha and Meena, so their BP trend shows) |
 | `tests/` | Vitest unit tests |
 
 ### Handling noise, accents and mishearing
@@ -168,7 +181,7 @@ speech / demo chip / tap button
 npm test
 ```
 
-237 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Further tests cover the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
+319 tests cover BP normalisation (digits, English and Hindi number words, Devanagari), name fuzzy matching, intent detection, risk thresholds, correction handling ("nahi, 130" changes only the BP), low-confidence confirmation, missing-field questions, fallbacks, vaccinations, reminders and reports. The redesign added tests for roster filters and voice search, mark-as-given, coverage %, due badges, BP preset chips (which go through the correction path), the extraction match score, the WhatsApp intent, i18n completeness, and a check that labels contain no diagnostic wording. Later tests cover today's plan (order, one entry per person, ANC/vaccine/reminder/newborn reasons), births (weights in all three languages, boy/girl, missing-field questions, corrections, low birth weight, HBNC schedule, delivered mothers), BP rising (thresholds, reply, roster badge), the typography rules and the view-mode logic (default by viewport width, remembered choice, dismissed note, storage unavailable, M/Space shortcut).
 
 ---
 
@@ -180,6 +193,8 @@ npm test
 - "Vaccinations due" in voice answers means overdue plus the next 7 days. In the monthly report it means overdue plus the next 30 days.
 - The report covers visits in the current calendar month and the patients currently marked high-risk.
 - High-risk is a **flag for the ANM**, never a diagnosis. Headache, fever and vomiting are recorded but don't trigger the flag. Only BP ≥ 140/90, swelling, bleeding and reduced baby movement do (configurable in `risk.json`).
+- A birth is recorded as **today**. The newborn is named "<mother>'s baby" (सावित्री बाई का बच्चा / सावित्री बाई यांचे बाळ) until a name is added. HBNC day 1 is the day of birth. If a newborn visit is missed, the next scheduled one replaces it on the plan.
+- "BP rising" compares with her **previous visit only**, not an average.
 - Numbers are spoken digit by digit ("1 4 0 by 9 0") for clarity. On screen they show normally.
 - Hindi replies address her as "दीदी" and Marathi replies as "ताई" (the natural Marathi equivalent). English replies use no form of address, because "didi" would be a Hindi word in English mode. The greeting uses her name: "Hello, Kamla!".
 - **Headings no longer have English subtitles** in Hindi and Marathi (an earlier version did). Each language now stands alone, as this round of requirements asks.

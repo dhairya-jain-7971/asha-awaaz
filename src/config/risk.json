@@ -4,6 +4,26 @@
     "systolicHigh": 140,
     "diastolicHigh": 90
   },
+  "bpRise": {
+    "_note": "Flag a rise since the previous visit even when the BP is still under 140/90.",
+    "systolic": 15,
+    "diastolic": 10
+  },
+  "hb": {
+    "_note": "Hb (g/dL) below this is flagged as low_hb for the ANM (moderate/severe anaemia in pregnancy). Hb is optional in a visit.",
+    "low": 9,
+    "plausibleMin": 3,
+    "plausibleMax": 18
+  },
+  "plausibleWeight": {
+    "_note": "Mother weight in kg; anything outside is ignored as a mis-hearing.",
+    "min": 30,
+    "max": 150
+  },
+  "plausibleIfa": {
+    "min": 1,
+    "max": 180
+  },
   "plausibleBP": {
     "systolicMin": 70,
     "systolicMax": 250,
@@ -13,7 +33,11 @@
   "dangerSymptoms": [
     "swelling",
     "bleeding",
-    "reduced_movement"
+    "reduced_movement",
+    "convulsions",
+    "blurred_vision",
+    "fever",
+    "foul_discharge"
   ],
   "symptoms": {
     "swelling": {
@@ -89,11 +113,19 @@
     "fever": {
       "keywords": [
         "bukhar",
+        "bukhaar",
         "fever",
         "taap aaya",
+        "taap hai",
+        "tap aaya",
+        "tap ala",
+        "taap ala",
         "jwar",
+        "jvar",
         "tap ahe",
-        "taap ahe"
+        "taap ahe",
+        "high fever",
+        "tez bukhar"
       ]
     },
     "vomiting": {
@@ -103,6 +135,103 @@
         "vomit",
         "ultya",
         "ulati"
+      ]
+    },
+    "convulsions": {
+      "keywords": [
+        "jhatke",
+        "jhatake",
+        "jhatka",
+        "jhataka",
+        "jhatke aaye",
+        "daura pada",
+        "mirgi",
+        "miragi",
+        "fits",
+        "fit aaya",
+        "fit aayi",
+        "fit aaye",
+        "fit pada",
+        "phit aaya",
+        "phit aayi",
+        "phits",
+        "akadi",
+        "aakadi",
+        "akadi aali",
+        "fit aali",
+        "convulsion",
+        "convulsions",
+        "seizure",
+        "seizures",
+        "shareer akad",
+        "sharir akad",
+        "daura aaya",
+        "daure aaye",
+        "daure pade",
+        "daura para",
+        "daure pare",
+        "daura pad",
+        "daura pada",
+        "daura par gaya",
+        "jhatke aa rahe"
+      ]
+    },
+    "blurred_vision": {
+      "keywords": [
+        "dhundhla",
+        "dhundla",
+        "dhundhala",
+        "dhundala",
+        "dhundhla dikh",
+        "dhundhla dikhta",
+        "dhundhla dikhai",
+        "aankhon ke aage andhera",
+        "ankhon ke aage andhera",
+        "aankh ke aage andhera",
+        "andhera chhata",
+        "andhera aata",
+        "saaf nahi dikhta",
+        "saaf nahi dikhai",
+        "saf nahi dikh",
+        "kam dikhta",
+        "kam dikhai",
+        "nazar dhundhli",
+        "dhusar",
+        "dhusar disat",
+        "andhuk",
+        "andhuk disat",
+        "spasht disat nahi",
+        "neet disat nahi",
+        "blurred vision",
+        "blurry vision",
+        "blurred",
+        "blurry",
+        "vision blurred",
+        "cannot see clearly",
+        "can not see clearly",
+        "eyes blurred"
+      ]
+    },
+    "foul_discharge": {
+      "keywords": [
+        "badbudar",
+        "badabudar",
+        "badbu",
+        "badabu",
+        "badboo",
+        "badbudar pani",
+        "badbudar safed pani",
+        "gandi badbu",
+        "durgandhi",
+        "durgandhiyukt",
+        "durgandhi srav",
+        "durgandhiyukt srav",
+        "vas yeto",
+        "foul smell",
+        "foul smelling",
+        "foul discharge",
+        "smelly discharge",
+        "bad smell"
       ]
     }
   }

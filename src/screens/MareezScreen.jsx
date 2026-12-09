@@ -1,6 +1,6 @@
 // Screen 3: Mareez – the village roster of pregnant women.
 import { ui, monthLabel, shortDate, localName } from '../lib/i18n.js';
-import { filterRoster, rosterStats, progressPercent, weeksFromMonth, patientStatus, isNearDelivery, lastVisitInfo, ROSTER_FILTERS } from '../lib/roster.js';
+import { filterRoster, rosterStats, progressPercent, weeksFromMonth, patientStatus, isNearDelivery, lastVisitInfo, isBpRising, ROSTER_FILTERS } from '../lib/roster.js';
 import { isHighBP } from '../lib/risk.js';
 import { formatBP } from '../lib/normalize.js';
 import { VILLAGE } from '../data/seed.js';
@@ -8,7 +8,7 @@ import { Card, Title, Badge, Btn, Avatar, ProgressBar } from '../components/ui.j
 import { MicIcon, SearchIcon, AlertIcon, InfoIcon, CloseIcon, AmbulanceIcon, CalendarIcon } from '../components/Icons.jsx';
 
 const FILTER_LABEL = { all: 'filterAll', high_risk: 'filterHigh', third_trimester: 'filterThird' };
-const STATUS_TONE = { high_risk: 'risk', due_soon: 'due', normal: 'normal' };
+const STATUS_TONE = { high_risk: 'risk', due_soon: 'due', normal: 'normal', delivered: 'normal' };
 
 export function reasonLabel(lang, r, p) {
   return r === 'low_hb' ? ui(lang, 'reason_low_hb', p?.hb) : ui(lang, `reason_${r}`);
@@ -28,21 +28,22 @@ function PatientCard({ p, visits, lang, onVisit, onProfile, wide }) {
   const status = patientStatus(p);
   const tone = STATUS_TONE[status];
   const last = lastVisitInfo(p.id, visits);
-  const pct = progressPercent(p.pregnancyMonth);
-  const note = p.highRisk ? ui(lang, 'noteHigh', localName(lang, VILLAGE.anm.split(' ')[0])) : isNearDelivery(p) ? ui(lang, 'noteDue') : ui(lang, 'noteNormal', shortDate(p.nextANC, lang));
+  const pct = p.delivered ? 100 : progressPercent(p.pregnancyMonth);
+  const note = p.delivered && !p.highRisk ? `${ui(lang, 'statusDelivered')}: ${shortDate(p.deliveredOn, lang)}` : p.highRisk ? ui(lang, 'noteHigh', localName(lang, VILLAGE.anm.split(' ')[0])) : isNearDelivery(p) ? ui(lang, 'noteDue') : ui(lang, 'noteNormal', shortDate(p.nextANC, lang));
   return (
     <Card as="li" tone={tone} className={wide ? 'flex flex-col transition hover:shadow-lg hover:ring-emerald-200' : ''}>
       <div className="flex items-start gap-3">
         <Avatar name={localName(lang, p.name)} tone={tone === 'normal' ? 'primary' : tone} />
         <div className="min-w-0 flex-1">
           <p className="text-lg font-bold leading-tight text-slate-900">{localName(lang, p.name)}</p>
-          <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {monthLabel(lang, p.pregnancyMonth)}</p>
+          <p className="text-sm text-slate-500">{ui(lang, 'age', p.age)} · {p.delivered ? ui(lang, 'statusDelivered') : monthLabel(lang, p.pregnancyMonth)}</p>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
+        {p.delivered && <Badge tone="primary">{ui(lang, 'statusDelivered')}</Badge>}
         {p.highRisk && <Badge tone="risk"><AlertIcon className="h-3.5 w-3.5" /> {ui(lang, 'statusHigh')}</Badge>}
         {isNearDelivery(p) && <Badge tone="due">{ui(lang, 'statusDueSoon')}</Badge>}
-        {!p.highRisk && !isNearDelivery(p) && <Badge tone="normal">{ui(lang, 'statusNormal')}</Badge>}
+        {!p.highRisk && !p.delivered && !isNearDelivery(p) && <Badge tone="normal">{ui(lang, 'statusNormal')}</Badge>}
         {(p.riskReasons || []).map((r) => <Badge key={r} tone="risk">{reasonLabel(lang, r, p)}</Badge>)}
       </div>
 
@@ -59,6 +60,7 @@ function PatientCard({ p, visits, lang, onVisit, onProfile, wide }) {
           <dt className="text-xs text-slate-500">{ui(lang, 'lastVisitL')}</dt>
           <dd className="font-bold">{last.date ? shortDate(last.date, lang) : '—'}</dd>
           {last.bp && <dd className={`text-xs font-normal ${isHighBP(last.bp) ? 'text-red-600' : 'text-slate-600'}`}>BP {formatBP(last.bp)}</dd>}
+          {isBpRising(p.id, visits) && <dd className="mt-1"><Badge tone="due">↑ {ui(lang, 'bpRising')}</Badge></dd>}
         </div>
         <div className="rounded-xl bg-slate-50 p-2">
           <dt className="text-xs text-slate-500">{ui(lang, 'nextAnc')}</dt>
@@ -134,7 +136,7 @@ export default function MareezScreen({
             role="tab"
             aria-selected={filter === f}
             onClick={() => setFilter(f)}
-            className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium ring-1 ${filter === f ? 'bg-emerald-600 text-white ring-emerald-600' : 'bg-white text-slate-700 ring-slate-200'}`}
+            className={`min-h-[44px] shrink-0 rounded-full px-4 text-sm font-medium ring-1 ${filter === f ? 'bg-emerald-700 text-white ring-emerald-700' : 'bg-white text-slate-700 ring-slate-200'}`}
           >
             {ui(lang, FILTER_LABEL[f])}
           </button>

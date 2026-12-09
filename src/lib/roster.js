@@ -2,6 +2,7 @@
 import { normalizeTokens } from './normalize.js';
 import { scoreName, isNameWord, MIN_MATCH } from './fuzzy.js';
 import { toISODate, addDaysISO, lastVisitFor } from './records.js';
+import { bpRise, isHighBP } from './risk.js';
 
 export const ROSTER_FILTERS = ['all', 'high_risk', 'third_trimester'];
 
@@ -11,13 +12,13 @@ export const progressPercent = (month) => Math.min(100, Math.round((weeksFromMon
 export const trimester = (month) => (!month ? null : month <= 3 ? 1 : month <= 6 ? 2 : 3);
 
 /** 9th month: delivery expected soon (ambulance / birth-kit checklist). */
-export const isNearDelivery = (p) => (p?.pregnancyMonth || 0) >= 9;
+export const isNearDelivery = (p) => !p?.delivered && (p?.pregnancyMonth || 0) >= 9;
 
 /** Primary status for the badge. A patient can also be near delivery while high-risk. */
-export const patientStatus = (p) => (p.highRisk ? 'high_risk' : isNearDelivery(p) ? 'due_soon' : 'normal');
+export const patientStatus = (p) => (p.highRisk ? 'high_risk' : p.delivered ? 'delivered' : isNearDelivery(p) ? 'due_soon' : 'normal');
 
 export function isAncDueThisWeek(p, today = new Date()) {
-  if (!p.nextANC) return false;
+  if (!p.nextANC || p.delivered) return false;
   return p.nextANC >= toISODate(today) && p.nextANC <= addDaysISO(today, 7);
 }
 
@@ -49,7 +50,7 @@ export function searchScore(query, name) {
 export function filterRoster(patients = [], { filter = 'all', query = '' } = {}) {
   let list = patients;
   if (filter === 'high_risk') list = list.filter((p) => p.highRisk);
-  if (filter === 'third_trimester') list = list.filter((p) => trimester(p.pregnancyMonth) === 3);
+  if (filter === 'third_trimester') list = list.filter((p) => !p.delivered && trimester(p.pregnancyMonth) === 3);
   if (query && query.trim()) {
     return list
       .map((p) => ({ p, s: searchScore(query, p.name) }))
@@ -58,6 +59,14 @@ export function filterRoster(patients = [], { filter = 'all', query = '' } = {})
       .map((x) => x.p);
   }
   return [...list].sort((a, b) => Number(b.highRisk) - Number(a.highRisk) || (b.pregnancyMonth || 0) - (a.pregnancyMonth || 0) || a.name.localeCompare(b.name));
+}
+
+/** BP went up since the visit before the last one, but is not yet high (140/90). */
+export function isBpRising(patientId, visits = []) {
+  const [last, before] = visits
+    .filter((v) => v.patientId === patientId && v.bp)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || 0) - (a.createdAt || 0));
+  return !!before && !isHighBP(last.bp) && bpRise(before.bp, last.bp).rising;
 }
 
 /** Last visit date (ISO) and BP for a patient, or nulls. */

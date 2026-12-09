@@ -1,7 +1,7 @@
 // Desktop-only view-mode UI: first-visit dialog, sticky note, "View" control.
 import { useEffect, useRef, useState } from 'react';
 import { ui } from '../lib/i18n.js';
-import { CloseIcon, PhoneDeviceIcon, MonitorIcon } from './Icons.jsx';
+import { CloseIcon, MonitorIcon } from './Icons.jsx';
 
 const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -52,7 +52,6 @@ export function ViewModeDialog({ lang, onMobile, onWeb }) {
         >
           <CloseIcon className="h-5 w-5" />
         </button>
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" aria-hidden><PhoneDeviceIcon className="h-6 w-6" /></div>
         <h2 id="view-dialog-title" className="pr-10 text-xl font-bold leading-snug text-slate-900">{ui(lang, 'viewPopupTitle')}</h2>
         <p id="view-dialog-text" className="mt-2 text-base text-slate-600">{ui(lang, 'viewPopupText')}</p>
         <div className="mt-6 flex flex-col gap-2">
@@ -60,7 +59,7 @@ export function ViewModeDialog({ lang, onMobile, onWeb }) {
             ref={primary}
             type="button"
             onClick={onMobile}
-            className="min-h-[52px] rounded-xl bg-emerald-600 px-4 text-base font-medium text-white shadow-sm hover:bg-emerald-700"
+            className="min-h-[52px] rounded-xl bg-emerald-700 px-4 text-base font-medium text-white shadow-sm hover:bg-emerald-800"
           >
             {ui(lang, 'viewContinue')}
           </button>

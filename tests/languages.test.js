@@ -59,11 +59,53 @@ describe.each(LANGS)('demo chips in %s', (lang) => {
   });
 
   it.each([
-    ['vacc', 'ask_due_vaccinations'], ['last', 'ask_last_visit'], ['remind', 'create_reminder'],
+    ['plan', 'ask_today_plan'], ['birth', 'record_birth'], ['trend', 'log_visit'], ['vacc', 'ask_due_vaccinations'], ['last', 'ask_last_visit'], ['remind', 'create_reminder'],
     ['report', 'generate_report'], ['share', 'share_report'], ['yes', 'confirm_yes'], ['no', 'confirm_no'],
     ['fix', 'correct_field'], ['repeat', 'repeat'], ['cancel', 'cancel'], ['visit', 'log_visit'], ['mixed', 'log_visit'],
+    ['anemia', 'log_visit'], ['danger', 'log_visit'], ['done', 'mark_done'], ['lmp', 'log_visit'], ['growth', 'child_weight'], ['stock', 'stock_in'],
   ])('chip %s -> %s', (id, intent) => {
     expect(detectIntent(chip(lang, id).text).intent).toBe(intent);
+  });
+
+  it('anaemia chip: Hb 8 and 30 iron tablets are read back, then flagged as low Hb', () => {
+    const [s1, s2] = run(lang, ['anemia', 'yes']);
+    expect(s1.state.draft).toMatchObject({ name: 'Priyanka Singh', month: 7, hb: 8, ifa: 30 });
+    expect(s1.reply.text).toContain('Hb 8');
+    expect(s2.effects[0].visit).toMatchObject({ hb: 8, ifa: 30, flagged: true });
+    // Priyanka is already high-risk (low Hb in the seed data)
+    expect(s2.reply.key).toBe('alreadyHighRisk');
+  });
+
+  it('danger-sign chip: fits and blurred vision with normal BP ask to mark high-risk', () => {
+    const [s1, s2] = run(lang, ['danger', 'yes']);
+    expect(s1.state.draft.symptoms).toEqual(['convulsions', 'blurred_vision']);
+    expect(s2.reply.text).toBe(t(lang, 'riskAsk', 'convulsions'));
+  });
+
+  it('done chip: the vaccine for Aarav is confirmed, then saved', () => {
+    const [s1, s2] = run(lang, ['done', 'yes']);
+    expect(s1.reply.key).toBe('doneConfirmVaccine');
+    expect(s1.effects).toEqual([]);
+    expect(s2.effects).toEqual([{ type: 'markVaccineGiven', childId: 'c01', vaccine: 'Pentavalent-1, OPV-1, Rota-1' }]);
+  });
+
+  it('LMP chip: due date read back, month from the LMP', () => {
+    const [s1] = run(lang, ['lmp']);
+    expect(s1.state.draft).toMatchObject({ name: 'Radha Sharma', lmp: '2026-06-10', month: 6 });
+    expect(s1.reply.text).toContain(lang === 'en' ? '17 Mar' : '17 मार्च');
+  });
+
+  it('growth chip: Kabir 3.6 kg is underweight for 6 weeks', () => {
+    const [s1, s2] = run(lang, ['growth', 'yes']);
+    expect(s1.reply.key).toBe('growthReadback');
+    expect(s2.effects[0]).toMatchObject({ type: 'saveGrowth', childId: 'c05', entry: { status: 'under' } });
+    expect(s2.reply.key).toBe('growthUnder');
+  });
+
+  it('stock chip: 50 ORS received, saved after yes', () => {
+    const [s1, s2] = run(lang, ['stock', 'yes']);
+    expect(s1.reply.key).toBe('stockConfirm');
+    expect(s2.effects).toEqual([{ type: 'updateStock', item: 'ors', delta: 50 }]);
   });
 
   it('vaccination chip lists 5 children and offers more', () => {
@@ -119,6 +161,7 @@ describe.each(LANGS)('demo chips in %s', (lang) => {
     expect(detectIntent(ui(lang, 'noWord')).intent).toBe('confirm_no');
     expect(parseVisit(ui(lang, 'monthPhrase', 6), { patients: [] }).month).toBe(6);
     expect(detectIntent(ui(lang, 'vaccineQuery')).intent).toBe('ask_due_vaccinations');
+    expect(detectIntent(ui(lang, 'planQuery')).intent).toBe('ask_today_plan');
     expect(detectIntent(demoPhrase(lang, 'share')).intent).toBe('share_report');
     for (const [text] of ui(lang, 'quickDates')) expect(parseDate(text, today)).not.toBeNull();
   });
@@ -139,15 +182,30 @@ const ARGS = {
   readback: () => [{ name: 'Sunita Devi', month: 7, bp: { systolic: 140, diastolic: 90 }, symptoms: ['swelling', 'bleeding'], feet: true }],
   riskAsk: () => ['high_bp'],
   dueList: () => [['Aarav', 'Priya'], true],
+  planList: () => [['Meena Kumari', 'Aarav'], true, 6],
+  savedBpRising: () => [{ systolic: 118, diastolic: 76 }, { systolic: 134, diastolic: 86 }],
+  prevBP: () => ['118/76'],
+  birthReadback: () => [{ motherName: 'Savitri Bai', sex: 'girl', weight: 2.3 }],
   report: () => [3, 2, 1],
   shareText: (lang) => [{ period: '2026-11', visitCount: 1, highRiskCount: 1, vaccinesDueCount: 1, vaccinesGivenCount: 1 }, ui(lang, 'place')],
   rosterSub: (lang) => [15, ui(lang, 'villageName')],
   coverageLine: () => [8, 10],
   reason_low_hb: () => [7.8],
+  askWhoDone: () => ['hbnc'],
+  doneConfirmPnc: (lang) => [SAMPLE_NAME[lang], 3],
+  growthReadback: (lang) => [SAMPLE_NAME[lang], ui(lang, 'ageWeeks', 6), 3.6],
+  stockList: () => [{ ifa: 150, ors: 8, condom: 24, pill: 5 }],
+  askStockQty: () => ['ors'],
+  stockConfirm: () => ['ors', 50, 'in'],
+  stockSaved: () => ['ors', 6, true],
+  doneConfirmVaccine: (lang) => [SAMPLE_NAME[lang], 'BCG'],
+  doneConfirmHbnc: (lang) => [SAMPLE_NAME[lang], 3],
+  doneSaved: (lang) => ['vaccine', ui(lang, 'quickDates')[1][1]],
+  noVaccineDue: (lang) => [SAMPLE_NAME[lang], ui(lang, 'quickDates')[1][1]],
   referralTo: (lang) => [SAMPLE_NAME[lang], SAMPLE_NAME[lang]],
 };
 const NUMERIC = ['statusOnline', 'statusOffline', 'alertHighRisk', 'minsAgo', 'hoursAgo', 'daysAgo', 'match', 'weeks', 'age',
-  'progress', 'badgeLate', 'badgeSoon', 'ageWeeks', 'ageMonths', 'monthPhrase'];
+  'progress', 'planSub', 'planAncLate', 'weightKg', 'hbncDay', 'badgeLate', 'badgeSoon', 'ageWeeks', 'ageMonths', 'monthPhrase'];
 
 function strings(lang, table) {
   const out = [];
@@ -163,7 +221,7 @@ function strings(lang, table) {
 }
 
 const ROMAN_HINDI = /\b(dabao|dabaiye|bolo|boliye|baaki|baki|didi|teeka|tika|mareez|haan|nahi|nahin|sahi|mahina|mahine|kal|aaj|kya|hai|hain|mein|aur|bhejo|likho|dekho|karo|theek|thik|zyada|tai|aahe|ahe|nako|kiska|kitna|jankari|awaaz|naam|sunoge|ho gaya|hui|batana|zaroori|daalun|soojan|pair|bata)\b/i;
-const ALLOWED_LATIN = new Set(['BP', 'ANC', 'ANM', 'PHC', 'SMS', 'WhatsApp', 'Chrome', 'CSV', 'Hb', 'MCP', 'M', 'Space', 'Asha-Awaaz']);
+const ALLOWED_LATIN = new Set(['BP', 'ANC', 'ANM', 'PHC', 'SMS', 'WhatsApp', 'Chrome', 'CSV', 'Hb', 'MCP', 'M', 'Space', 'Asha-Awaaz', 'BCG', 'ORS']);
 
 describe('i18n file: each language stays in its own language', () => {
   const tables = __TABLES;
@@ -206,5 +264,14 @@ describe('i18n file: each language stays in its own language', () => {
     expect(['navAwaaz', 'navMareez', 'navTeeka', 'navReport'].map((k) => ui('en', k))).toEqual(['Voice', 'Patients', 'Vaccines', 'Report']);
     expect(ui('en', 'greeting', 'Kamla')).toBe('Hello, Kamla!');
     expect(ui('en', 'tapToTalk')).toBe('Tap and speak');
+  });
+});
+
+describe.each(LANGS)('BP-rising chip in %s', (lang) => {
+  it('Rekha 118/76 -> 134/86 is saved with a "rising" note, no high-risk question', () => {
+    const [, s2] = run(lang, ['trend', 'yes']);
+    expect(s2.reply.key).toBe('savedBpRising');
+    expect(s2.reply.watch).toBe(true);
+    expect(s2.state.mode).toBe('idle');
   });
 });

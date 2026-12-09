@@ -1,7 +1,8 @@
 // Large tap-buttons so she is never stuck when voice fails.
 // Every button sends text through the SAME pipeline as speech.
 import { useState } from 'react';
-import { ui, monthLabel, localName } from '../lib/i18n.js';
+import { ui, monthLabel, localName, stockLabel } from '../lib/i18n.js';
+import { STOCK_ITEMS } from '../lib/stock.js';
 import { BackspaceIcon } from './Icons.jsx';
 import { Card, Btn, Avatar } from './ui.jsx';
 import { ConfirmButtons } from './Conversation.jsx';
@@ -94,12 +95,55 @@ export function DatePicker({ onSend, lang }) {
   );
 }
 
+export function SexPicker({ onSend, lang }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-lg font-bold">{ui(lang, 'sexTitle')}</h3>
+      <div className="grid grid-cols-2 gap-2">
+        <Btn variant="soft" className="min-h-[64px] text-xl" onClick={() => onSend(ui(lang, 'sexBoy'))}>{ui(lang, 'sexBoy')}</Btn>
+        <Btn variant="soft" className="min-h-[64px] text-xl" onClick={() => onSend(ui(lang, 'sexGirl'))}>{ui(lang, 'sexGirl')}</Btn>
+      </div>
+    </div>
+  );
+}
+
+export const WEIGHT_CHOICES = [1.5, 1.8, 2, 2.2, 2.5, 2.8, 3, 3.3, 3.6];
+
+export function WeightPicker({ onSend, lang }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-lg font-bold">{ui(lang, 'weightTitle')}</h3>
+      <div className="grid grid-cols-3 gap-2">
+        {WEIGHT_CHOICES.map((w) => (
+          <button key={w} type="button" className="min-h-[56px] rounded-xl bg-slate-50 text-xl font-medium text-slate-900 ring-1 ring-slate-200 active:scale-95" onClick={() => onSend(ui(lang, 'weightKg', w))}>
+            {ui(lang, 'weightKg', w)}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function QuickActions({ onAction, lang }) {
   return (
     <div className="grid grid-cols-3 gap-2">
       <Btn variant="primary" className="px-1 text-sm" onClick={() => onAction('start_visit')}>{ui(lang, 'quickVisit')}</Btn>
       <Btn variant="info" className="px-1 text-sm" onClick={() => onAction('ask_vaccines')}>{ui(lang, 'quickVaccine')}</Btn>
       <Btn variant="soft" className="px-1 text-sm" onClick={() => onAction('report')}>{ui(lang, 'quickReport')}</Btn>
+    </div>
+  );
+}
+
+/** Which medicine (stock received / given) – sends its name, like speech. */
+export function StockPicker({ onSend, lang }) {
+  return (
+    <div>
+      <h3 className="mb-2 text-lg font-bold">{ui(lang, 'stockPick')}</h3>
+      <div className="grid grid-cols-2 gap-2">
+        {STOCK_ITEMS.map((item) => (
+          <Btn key={item} variant="outline" className="min-h-[56px] text-base" onClick={() => onSend(stockLabel(lang, item))}>{stockLabel(lang, item)}</Btn>
+        ))}
+      </div>
     </div>
   );
 }
@@ -113,7 +157,10 @@ export default function Fallback({ kind, onSend, onAction, people, lang, pickNam
     bp: <BPPad onSend={onSend} lang={lang} />,
     month: <MonthPicker onSend={onSend} lang={lang} />,
     date: <DatePicker onSend={onSend} lang={lang} />,
+    sex: <SexPicker onSend={onSend} lang={lang} />,
+    weight: <WeightPicker onSend={onSend} lang={lang} />,
     quick: <QuickActions onAction={onAction} lang={lang} />,
+    stock: <StockPicker onSend={onSend} lang={lang} />,
   }[kind];
   return <Card>{body}</Card>;
 }

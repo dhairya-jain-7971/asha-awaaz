@@ -3,6 +3,8 @@
 // Technical terms (BP, ANC, ANM, PHC, SMS, WhatsApp, CSV, Hb, MCP) stay in Latin.
 // The parser still accepts Roman-script Hindi, but it is never shown.
 import namesConfig from '../config/names.json';
+import { eddFromLMP } from './lmp.js';
+import { normalizeStock, lowItems } from './stock.js';
 
 export const LANGS = [
   { code: 'hi', label: 'हिंदी', speech: 'hi-IN' },
@@ -26,7 +28,11 @@ for (const [latin, v] of Object.entries(NAMES)) {
 
 /** Personal / place name in the script of the language ("Sunita Devi" -> "सुनीता देवी"). */
 export function localName(lang, name) {
-  if (!name || lang === 'en') return name;
+  if (!name) return name;
+  // a newborn without a name yet: "Baby of Savitri Bai" -> "सावित्री बाई का बच्चा"
+  const baby = /^Baby of (.+)$/.exec(name);
+  if (baby) return { hi: `${localName('hi', baby[1])} का बच्चा`, mr: `${localName('mr', baby[1])} यांचे बाळ` }[lang] || name;
+  if (lang === 'en') return name;
   const e = NAMES[name];
   if (e) return (lang === 'mr' && e.mr) || e.deva;
   const words = String(name).split(/\s+/);
@@ -49,15 +55,15 @@ const ORDINAL = {
 const MONTH_WORD = { hi: 'महीना', mr: 'महिना', en: 'month' };
 
 const SYMPTOM = {
-  hi: { swelling: 'सूजन', swelling_feet: 'पैर में सूजन', bleeding: 'खून आना', reduced_movement: 'बच्चे की हलचल कम', headache: 'सिर दर्द', fever: 'बुखार', vomiting: 'उल्टी' },
-  mr: { swelling: 'सूज', swelling_feet: 'पायाला सूज', bleeding: 'रक्तस्राव', reduced_movement: 'बाळाची हालचाल कमी', headache: 'डोकेदुखी', fever: 'ताप', vomiting: 'उलटी' },
-  en: { swelling: 'swelling', swelling_feet: 'swelling in feet', bleeding: 'bleeding', reduced_movement: 'less baby movement', headache: 'headache', fever: 'fever', vomiting: 'vomiting' },
+  hi: { swelling: 'सूजन', swelling_feet: 'पैर में सूजन', bleeding: 'खून आना', reduced_movement: 'बच्चे की हलचल कम', headache: 'सिर दर्द', fever: 'बुखार', vomiting: 'उल्टी', convulsions: 'झटके / दौरा', blurred_vision: 'धुंधला दिखना', foul_discharge: 'बदबूदार पानी आना' },
+  mr: { swelling: 'सूज', swelling_feet: 'पायाला सूज', bleeding: 'रक्तस्राव', reduced_movement: 'बाळाची हालचाल कमी', headache: 'डोकेदुखी', fever: 'ताप', vomiting: 'उलटी', convulsions: 'झटके / आकडी', blurred_vision: 'अंधुक दिसणे', foul_discharge: 'दुर्गंधीयुक्त स्राव' },
+  en: { swelling: 'swelling', swelling_feet: 'swelling in feet', bleeding: 'bleeding', reduced_movement: 'less baby movement', headache: 'headache', fever: 'fever', vomiting: 'vomiting', convulsions: 'fits', blurred_vision: 'blurred vision', foul_discharge: 'foul-smelling discharge' },
 };
 
 const RISK_REASON = {
-  hi: { high_bp: 'BP ज़्यादा है।', swelling: 'सूजन है।', bleeding: 'खून आ रहा है।', reduced_movement: 'बच्चा कम हिल रहा है।' },
-  mr: { high_bp: 'BP जास्त आहे.', swelling: 'सूज आहे.', bleeding: 'रक्तस्राव होत आहे.', reduced_movement: 'बाळाची हालचाल कमी आहे.' },
-  en: { high_bp: 'BP is high.', swelling: 'There is swelling.', bleeding: 'There is bleeding.', reduced_movement: 'The baby is moving less.' },
+  hi: { bp_rising: 'BP बढ़ रहा है।', high_bp: 'BP ज़्यादा है।', swelling: 'सूजन है।', bleeding: 'खून आ रहा है।', reduced_movement: 'बच्चा कम हिल रहा है।', convulsions: 'झटके आए हैं।', blurred_vision: 'धुंधला दिख रहा है।', fever: 'बुखार है।', low_hb: 'Hb कम है।', foul_discharge: 'बदबूदार पानी आ रहा है।' },
+  mr: { bp_rising: 'BP वाढत आहे.', high_bp: 'BP जास्त आहे.', swelling: 'सूज आहे.', bleeding: 'रक्तस्राव होत आहे.', reduced_movement: 'बाळाची हालचाल कमी आहे.', convulsions: 'झटके आले आहेत.', blurred_vision: 'अंधुक दिसत आहे.', fever: 'ताप आहे.', low_hb: 'Hb कमी आहे.', foul_discharge: 'दुर्गंधीयुक्त स्राव होत आहे.' },
+  en: { bp_rising: 'BP is rising.', high_bp: 'BP is high.', swelling: 'There is swelling.', bleeding: 'There is bleeding.', reduced_movement: 'The baby is moving less.', convulsions: 'She has had fits.', blurred_vision: 'Her vision is blurred.', fever: 'She has fever.', low_hb: 'Hb is low.', foul_discharge: 'There is a foul-smelling discharge.' },
 };
 
 const PURPOSE = {
@@ -73,6 +79,7 @@ const REL_DAY = {
 };
 
 const BP_JOIN = { hi: 'बटा', mr: 'बाय', en: 'over' };
+const POINT = { hi: 'दशमलव', mr: 'दशांश', en: 'point' };
 const DIGIT_WORDS = {
   hi: ['शून्य', 'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ'],
   mr: ['शून्य', 'एक', 'दोन', 'तीन', 'चार', 'पाच', 'सहा', 'सात', 'आठ', 'नऊ'],
@@ -108,12 +115,51 @@ export function dateLabel(lang, iso, today = new Date()) {
   return shortDate(iso, lang);
 }
 
+const SEX = { hi: { boy: 'बेटा', girl: 'बेटी' }, mr: { boy: 'मुलगा', girl: 'मुलगी' }, en: { boy: 'baby boy', girl: 'baby girl' } };
+export const sexLabel = (lang, sex) => pick(SEX, lang)[sex] || '';
+const KG_WORD = { hi: 'किलो', mr: 'किलो', en: 'kg' };
+export const weightText = (lang, kg) => `${kg} ${pick(KG_WORD, lang)}`;
+
 const bpText = (lang, bp) => `BP ${bp.systolic} ${pick(BP_JOIN, lang)} ${bp.diastolic}`;
+
+const WEIGHT_WORD = { hi: 'वज़न', mr: 'वजन', en: 'weight' };
+const IFA = {
+  hi: (n) => (n === true ? 'आयरन की गोली दी' : `आयरन की ${n} गोली`),
+  mr: (n) => (n === true ? 'लोहाच्या गोळ्या दिल्या' : `लोहाच्या ${n} गोळ्या`),
+  en: (n) => (n === true ? 'iron tablets given' : `${n} iron tablets`),
+};
+/** "आयरन की 30 गोली" – iron (IFA) tablets given at a visit. */
+export const ifaText = (lang, n) => pick(IFA, lang)(n);
+export const motherWeightText = (lang, kg) => `${pick(WEIGHT_WORD, lang)} ${weightText(lang, kg)}`;
+
+const POSTNATAL = { hi: 'प्रसव के बाद जाँच', mr: 'प्रसूतीनंतर तपासणी', en: 'check-up after delivery' };
+const LMP_TEXT = {
+  hi: (lmp, edd) => `आखिरी माहवारी ${shortDate(lmp, 'hi')}, डिलीवरी की तारीख ${shortDate(edd, 'hi')}`,
+  mr: (lmp, edd) => `शेवटची पाळी ${shortDate(lmp, 'mr')}, प्रसूतीची तारीख ${shortDate(edd, 'mr')}`,
+  en: (lmp, edd) => `last period ${shortDate(lmp, 'en')}, due date ${shortDate(edd, 'en')}`,
+};
+/** "आखिरी माहवारी 10 जून, डिलीवरी की तारीख 17 मार्च" */
+export const lmpText = (lang, lmp) => pick(LMP_TEXT, lang)(lmp, eddFromLMP(lmp));
+
+// medicine stock items, with the unit she counts in
+const STOCK_LABEL = {
+  hi: { ifa: 'आयरन की गोली', ors: 'ORS पैकेट', condom: 'कंडोम', pill: 'गर्भनिरोधक गोली के पत्ते' },
+  mr: { ifa: 'लोहाच्या गोळ्या', ors: 'ORS पाकिटे', condom: 'कंडोम', pill: 'गर्भनिरोधक गोळ्यांची पाकिटे' },
+  en: { ifa: 'iron tablets', ors: 'ORS packets', condom: 'condoms', pill: 'pill strips' },
+};
+export const stockLabel = (lang, item) => pick(STOCK_LABEL, lang)[item] || '';
+const stockParts = (lang, stock) => Object.entries(normalizeStock(stock)).map(([k, n]) => `${stockLabel(lang, k)} ${n}`).join(', ');
+const lowNames = (lang, stock) => lowItems(normalizeStock(stock)).map((k) => stockLabel(lang, k));
 
 function readbackParts(lang, d) {
   const parts = [localName(lang, d.name)];
-  if (d.month) parts.push(monthLabel(lang, d.month));
+  if (d.postnatal) parts.push(pick(POSTNATAL, lang));
+  else if (d.month) parts.push(monthLabel(lang, d.month));
   if (d.bp) parts.push(bpText(lang, d.bp));
+  if (d.hb) parts.push(`Hb ${d.hb}`);
+  if (d.weight) parts.push(motherWeightText(lang, d.weight));
+  if (d.ifa) parts.push(ifaText(lang, d.ifa));
+  if (d.lmp) parts.push(lmpText(lang, d.lmp));
   for (const s of d.symptoms || []) parts.push(symptomLabel(lang, s, d.feet));
   return parts.join(', ');
 }
@@ -160,6 +206,41 @@ const STRINGS = {
     idleYes: () => 'बोलिए दीदी, क्या लिखूँ?',
     sms: (n, date, p) => `नमस्ते ${firstWord(localName('hi', n))} जी, ${date} ${p} है। ज़रूर आइए। - आशा दीदी`,
     reportShare: () => 'WhatsApp खोल रही हूँ, दीदी।',
+    planList: (list, more, total) => `${total ? `आज ${total} घर जाना है। ` : ''}${names('hi', list).join(', ')}।${more ? ' और सुनेंगी?' : ''}`,
+    planEmpty: () => 'आज कोई ज़रूरी विज़िट नहीं, दीदी।',
+    savedBpRising: (from, to) => `सेव हो गया। पिछली बार ${bpText('hi', from)} था, अब ${bpText('hi', to)}। BP बढ़ रहा है, ANM को बताइए।`,
+    askMother: () => 'किसकी डिलीवरी हुई है?',
+    askSex: () => 'बेटा या बेटी?',
+    askWeight: () => 'बच्चे का वज़न कितना है?',
+    birthReadback: (b) => `${localName('hi', b.motherName)}, ${sexLabel('hi', b.sex)}, वज़न ${weightText('hi', b.weight)}। सही है?`,
+    birthSaved: () => 'बधाई हो! बच्चा दर्ज हो गया। टीके और घर विज़िट की तारीखें बन गईं।',
+    birthSavedLow: () => 'बच्चा दर्ज हो गया। वज़न 2.5 किलो से कम है। ANM को बताना ज़रूरी है।',
+    askWhoDone: (kind) => ({ hbnc: 'किसके बच्चे की विज़िट हुई?', anc: 'किसका ANC हुआ?', pnc: 'किसकी प्रसव के बाद जाँच हुई?' }[kind] || 'किसको टीका लगा?'),
+    doneConfirmPnc: (n, day) => `${localName('hi', n)}, प्रसव के बाद जाँच दिन ${day} हो गई। सही है?`,
+    noPncDue: (n) => `${localName('hi', n)} की अभी कोई प्रसव के बाद जाँच बाकी नहीं।`,
+    askWhichChild: () => 'किस बच्चे का वज़न?',
+    askChildWeight: () => 'बच्चे का वज़न कितना है?',
+    growthReadback: (n, age, w) => `${localName('hi', n)}, ${age}, वज़न ${weightText('hi', w)}। सही है?`,
+    growthSaved: () => 'सेव हो गया। वज़न उम्र के हिसाब से ठीक है।',
+    growthUnder: () => 'सेव हो गया। वज़न उम्र के हिसाब से कम है। ANM को बताइए।',
+    growthSevere: () => 'सेव हो गया। वज़न उम्र के हिसाब से बहुत कम है। ANM को तुरंत बताइए।',
+    growthNoRef: () => 'सेव हो गया, दीदी।',
+    stockList: (stock) => `${stockParts('hi', stock)}।${lowNames('hi', stock).length ? ` ${lowNames('hi', stock).join(', ')} कम है, ANM से माँगिए।` : ''}`,
+    askStockItem: () => 'कौन सी दवा?',
+    askStockQty: (item) => (stockLabel('hi', item) ? `${stockLabel('hi', item)}, कितने?` : 'कितने?'),
+    stockConfirm: (item, qty, dir) => `${stockLabel('hi', item)} ${qty} ${dir === 'in' ? 'मिले' : 'दिए'}। सही है?`,
+    stockSaved: (item, n, low) => `सेव हो गया। अब ${stockLabel('hi', item)} ${n}।${low === true ? ' स्टॉक कम है, ANM से माँगिए।' : ''}`,
+    doneConfirmVaccine: (n, v) => `${localName('hi', n)}, ${v} टीका लग गया। सही है?`,
+    doneConfirmHbnc: (n, day) => `${localName('hi', n)}, नवजात विज़िट दिन ${day} हो गई। सही है?`,
+    doneConfirmAnc: (n) => `${localName('hi', n)} का ANC चेकअप हो गया। सही है?`,
+    doneSaved: (kind, next) => {
+      if (!next) return 'दर्ज हो गया, दीदी।';
+      return { pnc: `दर्ज हो गया। अगली जाँच ${next}।`, vaccine: `दर्ज हो गया। अगला टीका ${next}।`, hbnc: `दर्ज हो गया। अगली नवजात विज़िट ${next}।`, anc: `दर्ज हो गया। अगला ANC ${next}।` }[kind] || 'दर्ज हो गया, दीदी।';
+    },
+    noVaccineDue: (n, next) => `${localName('hi', n)} का अभी कोई टीका बाकी नहीं।${next ? ` अगला टीका ${next}।` : ''}`,
+    noHbncDue: (n) => `${localName('hi', n)} की अभी कोई नवजात विज़िट बाकी नहीं।`,
+    ancNotNeeded: (n) => `${localName('hi', n)} की डिलीवरी हो चुकी है, ANC बाकी नहीं।`,
+    doneSkipped: () => 'ठीक है, कुछ नहीं बदला।',
   },
   mr: {
     welcome: () => 'नमस्कार ताई! माइक दाबा आणि बोला.',
@@ -198,6 +279,41 @@ const STRINGS = {
     idleYes: () => 'बोला ताई, काय लिहू?',
     sms: (n, date, p) => `नमस्कार ${firstWord(localName('mr', n))} ताई, ${date} ${p} आहे. नक्की या. - आशा ताई`,
     reportShare: () => 'WhatsApp उघडत आहे, ताई.',
+    planList: (list, more, total) => `${total ? `आज ${total} घरी भेट द्यायची आहे. ` : ''}${names('mr', list).join(', ')}.${more ? ' अजून ऐकायचे का?' : ''}`,
+    planEmpty: () => 'आज कोणतीही तातडीची भेट नाही, ताई.',
+    savedBpRising: (from, to) => `सेव्ह झाले. मागच्या वेळी ${bpText('mr', from)} होता, आता ${bpText('mr', to)}. BP वाढत आहे, ANM ला कळवा.`,
+    askMother: () => 'कोणाची प्रसूती झाली?',
+    askSex: () => 'मुलगा की मुलगी?',
+    askWeight: () => 'बाळाचे वजन किती आहे?',
+    birthReadback: (b) => `${localName('mr', b.motherName)}, ${sexLabel('mr', b.sex)}, वजन ${weightText('mr', b.weight)}. बरोबर आहे का?`,
+    birthSaved: () => 'अभिनंदन! बाळाची नोंद झाली. लसीकरण आणि गृहभेटींच्या तारखा तयार झाल्या.',
+    birthSavedLow: () => 'बाळाची नोंद झाली. वजन 2.5 किलोपेक्षा कमी आहे. ANM ला सांगणे गरजेचे आहे.',
+    askWhoDone: (kind) => ({ hbnc: 'कोणाच्या बाळाची भेट झाली?', anc: 'कोणाची ANC तपासणी झाली?', pnc: 'कोणाची प्रसूतीनंतर तपासणी झाली?' }[kind] || 'कोणाला लस दिली?'),
+    doneConfirmPnc: (n, day) => `${localName('mr', n)}, प्रसूतीनंतर तपासणी दिवस ${day} झाली. बरोबर आहे का?`,
+    noPncDue: (n) => `${localName('mr', n)}: आता कोणतीही प्रसूतीनंतर तपासणी बाकी नाही.`,
+    askWhichChild: () => 'कोणत्या बाळाचे वजन?',
+    askChildWeight: () => 'बाळाचे वजन किती आहे?',
+    growthReadback: (n, age, w) => `${localName('mr', n)}, ${age}, वजन ${weightText('mr', w)}. बरोबर आहे का?`,
+    growthSaved: () => 'सेव्ह झाले. वयानुसार वजन ठीक आहे.',
+    growthUnder: () => 'सेव्ह झाले. वयानुसार वजन कमी आहे. ANM ला कळवा.',
+    growthSevere: () => 'सेव्ह झाले. वयानुसार वजन खूप कमी आहे. ANM ला लगेच कळवा.',
+    growthNoRef: () => 'सेव्ह झाले, ताई.',
+    stockList: (stock) => `${stockParts('mr', stock)}.${lowNames('mr', stock).length ? ` ${lowNames('mr', stock).join(', ')} कमी आहे, ANM कडून मागवा.` : ''}`,
+    askStockItem: () => 'कोणते औषध?',
+    askStockQty: (item) => (stockLabel('mr', item) ? `${stockLabel('mr', item)}, किती?` : 'किती?'),
+    stockConfirm: (item, qty, dir) => `${stockLabel('mr', item)} ${qty} ${dir === 'in' ? 'मिळाले' : 'दिले'}. बरोबर आहे का?`,
+    stockSaved: (item, n, low) => `सेव्ह झाले. आता ${stockLabel('mr', item)} ${n}.${low === true ? ' साठा कमी आहे, ANM कडून मागवा.' : ''}`,
+    doneConfirmVaccine: (n, v) => `${localName('mr', n)}, ${v} लस दिली. बरोबर आहे का?`,
+    doneConfirmHbnc: (n, day) => `${localName('mr', n)}, नवजात भेट दिवस ${day} झाली. बरोबर आहे का?`,
+    doneConfirmAnc: (n) => `${localName('mr', n)} यांची ANC तपासणी झाली. बरोबर आहे का?`,
+    doneSaved: (kind, next) => {
+      if (!next) return 'नोंद झाली, ताई.';
+      return { pnc: `नोंद झाली. पुढची तपासणी ${next}.`, vaccine: `नोंद झाली. पुढची लस ${next}.`, hbnc: `नोंद झाली. पुढची नवजात भेट ${next}.`, anc: `नोंद झाली. पुढची ANC तपासणी ${next}.` }[kind] || 'नोंद झाली, ताई.';
+    },
+    noVaccineDue: (n, next) => `${localName('mr', n)}: आता कोणतीही लस बाकी नाही.${next ? ` पुढची लस ${next}.` : ''}`,
+    noHbncDue: (n) => `${localName('mr', n)}: आता कोणतीही नवजात भेट बाकी नाही.`,
+    ancNotNeeded: (n) => `${localName('mr', n)} यांची प्रसूती झाली आहे, ANC बाकी नाही.`,
+    doneSkipped: () => 'ठीक आहे, काहीही बदलले नाही.',
   },
   en: {
     welcome: () => 'Hello! Tap the mic and speak.',
@@ -236,6 +352,41 @@ const STRINGS = {
     idleYes: () => 'Go ahead. What should I record?',
     sms: (n, date, p) => `Hello ${firstWord(n)}, your ${p} is ${date}. Please come. - Your ASHA worker`,
     reportShare: () => 'Opening WhatsApp.',
+    planList: (list, more, total) => `${total ? `${total} home visits today. ` : ''}${list.join(', ')}.${more ? ' Hear more?' : ''}`,
+    planEmpty: () => 'No urgent home visits today.',
+    savedBpRising: (from, to) => `Saved. Last time ${bpText('en', from)}, now ${bpText('en', to)}. The BP is rising; please inform the ANM.`,
+    askMother: () => 'Who is the mother?',
+    askSex: () => 'Boy or girl?',
+    askWeight: () => "What is the baby's weight?",
+    birthReadback: (b) => `${b.motherName}, ${sexLabel('en', b.sex)}, weight ${weightText('en', b.weight)}. Is that correct?`,
+    birthSaved: () => 'Congratulations! The baby is registered. Vaccine and home-visit dates are set.',
+    birthSavedLow: () => 'The baby is registered. The weight is under 2.5 kg. Please inform the ANM.',
+    askWhoDone: (kind) => ({ hbnc: "Whose baby's home visit was done?", anc: 'Whose ANC checkup was done?', pnc: "Whose check-up after delivery was done?" }[kind] || 'Who got the vaccine?'),
+    doneConfirmPnc: (n, day) => `${n}: check-up after delivery, day ${day}, done. Is that correct?`,
+    noPncDue: (n) => `${n} has no check-up after delivery due now.`,
+    askWhichChild: () => "Which child's weight?",
+    askChildWeight: () => "What is the child's weight?",
+    growthReadback: (n, age, w) => `${localName('en', n)}, ${age}, weight ${weightText('en', w)}. Is that correct?`,
+    growthSaved: () => 'Saved. The weight is normal for the age.',
+    growthUnder: () => 'Saved. The weight is low for the age. Please inform the ANM.',
+    growthSevere: () => 'Saved. The weight is very low for the age. Please inform the ANM now.',
+    growthNoRef: () => 'Saved.',
+    stockList: (stock) => `${stockParts('en', stock)}.${lowNames('en', stock).length ? ` Running low: ${lowNames('en', stock).join(', ')}. Ask the ANM for more.` : ''}`,
+    askStockItem: () => 'Which medicine?',
+    askStockQty: (item) => (stockLabel('en', item) ? `How many ${stockLabel('en', item)}?` : 'How many?'),
+    stockConfirm: (item, qty, dir) => `${qty} ${stockLabel('en', item)} ${dir === 'in' ? 'received' : 'given out'}. Is that correct?`,
+    stockSaved: (item, n, low) => `Saved. Now ${n} ${stockLabel('en', item)}.${low === true ? ' Stock is low; ask the ANM for more.' : ''}`,
+    doneConfirmVaccine: (n, v) => `${localName('en', n)}: ${v} given. Is that correct?`,
+    doneConfirmHbnc: (n, day) => `${localName('en', n)}: newborn visit, day ${day}, done. Is that correct?`,
+    doneConfirmAnc: (n) => `${n}: ANC checkup done. Is that correct?`,
+    doneSaved: (kind, next) => {
+      if (!next) return 'Recorded.';
+      return { pnc: `Recorded. Next check-up: ${next}.`, vaccine: `Recorded. Next vaccine: ${next}.`, hbnc: `Recorded. Next newborn visit: ${next}.`, anc: `Recorded. Next ANC: ${next}.` }[kind] || 'Recorded.';
+    },
+    noVaccineDue: (n, next) => `${localName('en', n)} has no vaccine due now.${next ? ` Next vaccine: ${next}.` : ''}`,
+    noHbncDue: (n) => `${localName('en', n)} has no newborn visit due now.`,
+    ancNotNeeded: (n) => `${n} has already delivered; no ANC is due.`,
+    doneSkipped: () => 'Okay, nothing changed.',
   },
 };
 
@@ -248,7 +399,10 @@ export function t(lang, key, ...args) {
 /** For speech: every number read digit by digit in the reply's language. */
 export function speakable(lang, text) {
   const words = pick(DIGIT_WORDS, lang);
-  return String(text).replace(/\d+/g, (n) => n.split('').map((d) => words[d]).join(' '));
+  const digits = (n) => n.split('').map((d) => words[d]).join(' ');
+  return String(text)
+    .replace(/(\d+)\.(\d+)/g, (_, a, b) => `${digits(a)} ${pick(POINT, lang)} ${digits(b)}`)
+    .replace(/\d+/g, digits);
 }
 
 /** Build a reply: same words on screen and in speech (numbers digit by digit). */
@@ -287,6 +441,11 @@ const UI = {
     noteHigh: (anm) => `ANM ${anm} को सूचित किया गया`, noteDue: 'डिलीवरी करीब: 108 और बर्थ किट तैयार रखें', noteNormal: (d) => `अगला ANC: ${d}`,
     boliyeVisit: 'बोलकर विज़िट', profile: 'प्रोफ़ाइल देखो',
     reason_high_bp: 'BP ज़्यादा', reason_low_hb: (hb) => `Hb कम (${hb})`, reason_swelling: 'सूजन', reason_bleeding: 'खून आना', reason_reduced_movement: 'हलचल कम',
+    reason_convulsions: 'झटके / दौरा', reason_blurred_vision: 'धुंधला दिखना', reason_fever: 'बुखार', reason_bp_rising: 'BP बढ़ रहा है',
+    motherWeight: 'वज़न', lowHb: 'Hb कम', edd: 'डिलीवरी की तारीख', lmp: 'आखिरी माहवारी', postnatal: 'प्रसव के बाद जाँच',
+    planPnc: 'प्रसव के बाद जाँच', underweight: 'वज़न कम', severeUnderweight: 'वज़न बहुत कम', childWeight: 'वज़न',
+    stockTitle: 'दवा का स्टॉक', stockSub: 'कम होने पर ANM से माँगिए', stockLow: 'कम है', stockHear: 'सुनाओ', stockQuery: 'स्टॉक कितना है?', stockPick: 'दवा चुनिए',
+    reason_foul_discharge: 'बदबूदार पानी', ifaGiven: 'आयरन की गोली दी', ifa: 'आयरन की गोली', optional: 'बोलें तो', lastAnc: 'पिछला ANC',
     husband: 'पति', phone: 'फ़ोन', hb: 'Hb', flags: 'ख़तरे के संकेत', history: 'विज़िट का इतिहास', call: 'कॉल करो',
     ambulance: 'एम्बुलेंस 108', ambulanceSub: 'डिलीवरी करीब है, नंबर तैयार रखें', dial108: '108 डायल करें',
     birthKit: 'बर्थ किट जाँच', kitItems: ['साफ़ कपड़े', 'नया ब्लेड', 'धागा', 'साबुन', 'MCP कार्ड'],
@@ -325,6 +484,12 @@ const UI = {
     yesWord: 'हाँ', noWord: 'नहीं', monthPhrase: (m) => `${m} महीना`,
     quickDates: [['आज', 'आज'], ['कल', 'कल'], ['परसों', 'परसों']],
     searchChips: ['सुनीता की जानकारी', 'मीना', 'लक्ष्मी'],
+    planTitle: 'आज का प्लान', planSub: (n) => `${n} घर, ज़रूरी वाले पहले`, planHear: 'सुनाओ', planMore: (n) => `और ${n} घर देखो`, planLess: 'कम दिखाओ', planQuery: 'आज किसके घर जाना है?',
+    planNone: 'आज कोई ज़रूरी विज़िट नहीं', planAncLate: (n) => `ANC ${n} दिन देर`, planAncToday: 'ANC आज', planVaccine: 'टीका', seeVaccines: 'टीका देखो',
+    birthTitle: 'जन्म दर्ज हुआ', sexBoy: 'बेटा', sexGirl: 'बेटी', sexTitle: 'बेटा या बेटी?', weightTitle: 'वज़न चुनिए', weightKg: (n) => `${n} किलो`,
+    lowBirthWeight: 'कम वज़न', birthWeight: 'जन्म का वज़न', hbncTitle: 'नवजात की घर विज़िट', hbncShort: 'नवजात विज़िट', hbncDay: (n) => `दिन ${n}`,
+    hbncDone: 'विज़िट हो गई ✓', statusDelivered: 'डिलीवरी हो गई', births: 'जन्म',
+    bpRising: 'BP बढ़ रहा है', prevBP: (bp) => `पिछली बार: ${bp}`, bpTrend: 'BP का रुझान', systolic: 'ऊपर वाला', diastolic: 'नीचे वाला', bpLimit: '140/90 सीमा',
   },
   mr: {
     fieldUnit: 'आशा फील्ड युनिट', place: 'रामपूर सेक्टर 4', villageName: 'रामपूर',
@@ -352,6 +517,11 @@ const UI = {
     noteHigh: (anm) => `ANM ${anm} यांना कळवले`, noteDue: 'प्रसूती जवळ: 108 आणि प्रसूती किट तयार ठेवा', noteNormal: (d) => `पुढील ANC: ${d}`,
     boliyeVisit: 'बोलून भेट', profile: 'प्रोफाइल पहा',
     reason_high_bp: 'BP जास्त', reason_low_hb: (hb) => `Hb कमी (${hb})`, reason_swelling: 'सूज', reason_bleeding: 'रक्तस्राव', reason_reduced_movement: 'हालचाल कमी',
+    reason_convulsions: 'झटके / आकडी', reason_blurred_vision: 'अंधुक दिसणे', reason_fever: 'ताप', reason_bp_rising: 'BP वाढत आहे',
+    motherWeight: 'वजन', lowHb: 'Hb कमी', edd: 'प्रसूतीची तारीख', lmp: 'शेवटची पाळी', postnatal: 'प्रसूतीनंतर तपासणी',
+    planPnc: 'प्रसूतीनंतर तपासणी', underweight: 'वजन कमी', severeUnderweight: 'वजन खूप कमी', childWeight: 'वजन',
+    stockTitle: 'औषधांचा साठा', stockSub: 'कमी झाल्यास ANM कडून मागवा', stockLow: 'कमी', stockHear: 'ऐका', stockQuery: 'साठा किती शिल्लक आहे?', stockPick: 'औषध निवडा',
+    reason_foul_discharge: 'दुर्गंधीयुक्त स्राव', ifaGiven: 'लोहाच्या गोळ्या दिल्या', ifa: 'लोहाच्या गोळ्या', optional: 'सांगितल्यास', lastAnc: 'मागील ANC',
     husband: 'पती', phone: 'फोन', hb: 'Hb', flags: 'धोक्याची चिन्हे', history: 'भेटींचा इतिहास', call: 'कॉल करा',
     ambulance: 'रुग्णवाहिका 108', ambulanceSub: 'प्रसूती जवळ आहे, नंबर तयार ठेवा', dial108: '108 डायल करा',
     birthKit: 'प्रसूती किट तपासणी', kitItems: ['स्वच्छ कपडे', 'नवीन ब्लेड', 'दोरा', 'साबण', 'MCP कार्ड'],
@@ -390,6 +560,12 @@ const UI = {
     yesWord: 'हो', noWord: 'नाही', monthPhrase: (m) => `${m} महिना`,
     quickDates: [['आज', 'आज'], ['उद्या', 'उद्या'], ['परवा', 'परवा']],
     searchChips: ['सुनीताची माहिती', 'मीना', 'लक्ष्मी'],
+    planTitle: 'आजचे नियोजन', planSub: (n) => `${n} घरे, तातडीची आधी`, planHear: 'ऐकवा', planMore: (n) => `आणखी ${n} घरे पहा`, planLess: 'कमी दाखवा', planQuery: 'आज कोणाच्या घरी जायचे आहे?',
+    planNone: 'आज कोणतीही तातडीची भेट नाही', planAncLate: (n) => `ANC ${n} दिवस उशीर`, planAncToday: 'ANC आज', planVaccine: 'लसीकरण', seeVaccines: 'लसीकरण पहा',
+    birthTitle: 'जन्माची नोंद झाली', sexBoy: 'मुलगा', sexGirl: 'मुलगी', sexTitle: 'मुलगा की मुलगी?', weightTitle: 'वजन निवडा', weightKg: (n) => `${n} किलो`,
+    lowBirthWeight: 'कमी वजन', birthWeight: 'जन्माचे वजन', hbncTitle: 'नवजात गृहभेटी', hbncShort: 'नवजात भेट', hbncDay: (n) => `दिवस ${n}`,
+    hbncDone: 'भेट झाली ✓', statusDelivered: 'प्रसूती झाली', births: 'जन्म',
+    bpRising: 'BP वाढत आहे', prevBP: (bp) => `मागच्या वेळी: ${bp}`, bpTrend: 'BP चा कल', systolic: 'वरचा', diastolic: 'खालचा', bpLimit: '140/90 मर्यादा',
   },
   en: {
     fieldUnit: 'ASHA FIELD UNIT', place: 'Rampur Sector 4', villageName: 'Rampur',
@@ -417,6 +593,11 @@ const UI = {
     noteHigh: (anm) => `ANM ${anm} has been informed`, noteDue: 'Delivery is near: keep 108 and the birth kit ready', noteNormal: (d) => `Next ANC: ${d}`,
     boliyeVisit: 'Speak a visit', profile: 'View profile',
     reason_high_bp: 'High BP', reason_low_hb: (hb) => `Low Hb (${hb})`, reason_swelling: 'Swelling', reason_bleeding: 'Bleeding', reason_reduced_movement: 'Less baby movement',
+    reason_convulsions: 'Fits', reason_blurred_vision: 'Blurred vision', reason_fever: 'Fever', reason_bp_rising: 'BP rising',
+    motherWeight: 'Weight', lowHb: 'Low Hb', edd: 'Due date', lmp: 'Last period', postnatal: 'Check-up after delivery',
+    planPnc: 'Check-up after delivery', underweight: 'Underweight', severeUnderweight: 'Severely underweight', childWeight: 'Weight',
+    stockTitle: 'Medicine stock', stockSub: 'Ask the ANM when it runs low', stockLow: 'Low', stockHear: 'Listen', stockQuery: 'How much stock is left?', stockPick: 'Choose the medicine',
+    reason_foul_discharge: 'Foul-smelling discharge', ifaGiven: 'Iron tablets given', ifa: 'Iron tablets', optional: 'if said', lastAnc: 'Last ANC',
     husband: 'Husband', phone: 'Phone', hb: 'Hb', flags: 'Red flags', history: 'Visit history', call: 'Call',
     ambulance: 'Ambulance 108', ambulanceSub: 'Delivery is near; keep the number ready', dial108: 'Dial 108',
     birthKit: 'Birth kit check', kitItems: ['Clean cloth', 'New blade', 'Thread', 'Soap', 'MCP card'],
@@ -455,6 +636,12 @@ const UI = {
     yesWord: 'Yes', noWord: 'No', monthPhrase: (m) => `month ${m}`,
     quickDates: [['today', 'Today'], ['tomorrow', 'Tomorrow'], ['next week', 'Next week']],
     searchChips: ['Sunita', 'Meena', 'Lakshmi'],
+    planTitle: "Today's plan", planSub: (n) => `${n} homes, most urgent first`, planHear: 'Read aloud', planMore: (n) => `Show ${n} more homes`, planLess: 'Show fewer', planQuery: 'Whom should I visit today?',
+    planNone: 'No urgent home visits today', planAncLate: (n) => `ANC ${n} days late`, planAncToday: 'ANC today', planVaccine: 'Vaccine', seeVaccines: 'See vaccines',
+    birthTitle: 'Birth registered', sexBoy: 'Boy', sexGirl: 'Girl', sexTitle: 'Boy or girl?', weightTitle: 'Choose the weight', weightKg: (n) => `${n} kg`,
+    lowBirthWeight: 'Low birth weight', birthWeight: 'Birth weight', hbncTitle: 'Newborn home visits', hbncShort: 'Newborn visit', hbncDay: (n) => `Day ${n}`,
+    hbncDone: 'Visit done ✓', statusDelivered: 'Delivered', births: 'Births',
+    bpRising: 'BP rising', prevBP: (bp) => `Last time: ${bp}`, bpTrend: 'BP trend', systolic: 'Systolic', diastolic: 'Diastolic', bpLimit: '140/90 limit',
   },
 };
 
@@ -474,11 +661,20 @@ const DEMO = {
     { id: 'yes', text: 'हाँ', confidence: 0.95, tone: 'green' },
     { id: 'no', text: 'नहीं', confidence: 0.95, tone: 'neutral' },
     { id: 'fix', text: 'नहीं, 130', confidence: 0.92, tone: 'neutral' },
+    { id: 'plan', text: 'आज किसके घर जाना है?', confidence: 0.9 },
+    { id: 'birth', text: 'सावित्री बाई को बेटा हुआ, वज़न 2.3 किलो', confidence: 0.9 },
+    { id: 'trend', text: 'रेखा कुमारी, पाँचवां महीना, BP 134/86', confidence: 0.92 },
     { id: 'vacc', text: 'आज किसका टीका बाकी है?', confidence: 0.9 },
     { id: 'last', text: 'सुनीता देवी की आखिरी विज़िट कब थी?', confidence: 0.9 },
     { id: 'remind', text: 'कल रेखा को याद दिला देना, ANC चेकअप है', confidence: 0.9 },
     { id: 'report', text: 'इस महीने की रिपोर्ट बना दो', confidence: 0.92 },
     { id: 'share', text: 'रिपोर्ट WhatsApp पर भेजो', confidence: 0.9 },
+    { id: 'anemia', text: 'प्रियंका सिंह, सातवां महीना, BP 120/80, Hb 8, आयरन की 30 गोली दी', confidence: 0.92 },
+    { id: 'danger', text: 'गीता देवी, चौथा महीना, BP 118/76, झटके आए और धुंधला दिख रहा है', confidence: 0.92 },
+    { id: 'done', text: 'आरव को टीका लग गया', confidence: 0.92 },
+    { id: 'lmp', text: 'राधा शर्मा, BP 118/76, आखिरी माहवारी 10 जून', confidence: 0.92 },
+    { id: 'growth', text: 'कबीर का वज़न 3.6 किलो', confidence: 0.92 },
+    { id: 'stock', text: 'ANM से 50 ORS मिले', confidence: 0.92 },
     { id: 'mixed', label: '🔀 मिली-जुली भाषा', text: 'सुनीता देवी का BP 140/90 है और पैर में swelling है', confidence: 0.88, tone: 'cyan' },
     { id: 'noise', label: '🔊 शोर टेस्ट', text: 'अं... सुनेता देबी... सात महीना... बीपी एक सौ चालीस बटा... नब्बे', confidence: 0.38, tone: 'cyan' },
     { id: 'silence', label: '🤫 चुप्पी', text: '', confidence: 0, tone: 'neutral' },
@@ -490,11 +686,20 @@ const DEMO = {
     { id: 'yes', text: 'हो', confidence: 0.95, tone: 'green' },
     { id: 'no', text: 'नाही', confidence: 0.95, tone: 'neutral' },
     { id: 'fix', text: 'नाही, 130', confidence: 0.92, tone: 'neutral' },
+    { id: 'plan', text: 'आज कोणाच्या घरी जायचे आहे?', confidence: 0.9 },
+    { id: 'birth', text: 'सावित्री बाईंना मुलगा झाला, वजन 2.3 किलो', confidence: 0.9 },
+    { id: 'trend', text: 'रेखा कुमारी, पाचवा महिना, BP 134/86', confidence: 0.92 },
     { id: 'vacc', text: 'आज कोणाचे लसीकरण बाकी आहे?', confidence: 0.9 },
     { id: 'last', text: 'सुनीता देवी यांची शेवटची भेट कधी झाली?', confidence: 0.9 },
     { id: 'remind', text: 'उद्या रेखाला आठवण करून द्या, ANC तपासणी आहे', confidence: 0.9 },
     { id: 'report', text: 'या महिन्याचा अहवाल तयार करा', confidence: 0.92 },
     { id: 'share', text: 'अहवाल WhatsApp वर पाठवा', confidence: 0.9 },
+    { id: 'anemia', text: 'प्रियंका सिंह, सातवा महिना, BP 120/80, Hb 8, लोहाच्या 30 गोळ्या दिल्या', confidence: 0.92 },
+    { id: 'danger', text: 'गीता देवी, चौथा महिना, BP 118/76, झटके आले आणि अंधुक दिसत आहे', confidence: 0.92 },
+    { id: 'done', text: 'आरवला लस दिली', confidence: 0.92 },
+    { id: 'lmp', text: 'राधा शर्मा, BP 118/76, शेवटची पाळी 10 जून', confidence: 0.92 },
+    { id: 'growth', text: 'कबीरचे वजन 3.6 किलो', confidence: 0.92 },
+    { id: 'stock', text: 'ANM कडून 50 ORS मिळाले', confidence: 0.92 },
     { id: 'mixed', label: '🔀 मिश्र भाषा', text: 'सुनीता देवींचा BP 140/90 आहे आणि पायाला swelling आहे', confidence: 0.88, tone: 'cyan' },
     { id: 'noise', label: '🔊 गोंगाट चाचणी', text: 'अं... सुनेता देबी... सात महिना... बीपी एकशे चाळीस बाय... नव्वद', confidence: 0.38, tone: 'cyan' },
     { id: 'silence', label: '🤫 शांतता', text: '', confidence: 0, tone: 'neutral' },
@@ -506,11 +711,20 @@ const DEMO = {
     { id: 'yes', text: 'Yes', confidence: 0.95, tone: 'green' },
     { id: 'no', text: 'No', confidence: 0.95, tone: 'neutral' },
     { id: 'fix', text: 'No, 130', confidence: 0.92, tone: 'neutral' },
+    { id: 'plan', text: 'Whom should I visit today?', confidence: 0.9 },
+    { id: 'birth', text: 'Savitri Bai had a baby boy, weight 2.3 kg', confidence: 0.9 },
+    { id: 'trend', text: 'Rekha Kumari, 5th month, BP 134/86', confidence: 0.92 },
     { id: 'vacc', text: 'Whose vaccinations are due today?', confidence: 0.9 },
     { id: 'last', text: "When was Sunita Devi's last visit?", confidence: 0.9 },
     { id: 'remind', text: 'Remind Rekha tomorrow, ANC checkup', confidence: 0.9 },
     { id: 'report', text: "Generate this month's report", confidence: 0.92 },
     { id: 'share', text: 'Send the report on WhatsApp', confidence: 0.9 },
+    { id: 'anemia', text: 'Priyanka Singh, 7th month, BP 120/80, Hb 8, gave 30 iron tablets', confidence: 0.92 },
+    { id: 'danger', text: 'Geeta Devi, 4th month, BP 118/76, she had fits and blurred vision', confidence: 0.92 },
+    { id: 'done', text: 'Aarav got his vaccine', confidence: 0.92 },
+    { id: 'lmp', text: 'Radha Sharma, BP 118/76, last period 10 June', confidence: 0.92 },
+    { id: 'growth', text: "Kabir's weight is 3.6 kg", confidence: 0.92 },
+    { id: 'stock', text: 'Received 50 ORS packets from the ANM', confidence: 0.92 },
     { id: 'mixed', label: '🗣 Accent test', text: 'Sunita Devi seven month BP one forty by ninety swelling feet', confidence: 0.85, tone: 'cyan' },
     { id: 'noise', label: '🔊 Noise test', text: 'uh... suneta debi... seven month... b p one forty by... ninety', confidence: 0.38, tone: 'cyan' },
     { id: 'silence', label: '🤫 Silence', text: '', confidence: 0, tone: 'neutral' },
@@ -526,7 +740,12 @@ export const demoPhrase = (lang, id) => demoChips(lang).find((c) => c.id === id)
 // ------------------------------------------------------------- helpers
 /** "BP 140/90 और सूजन, तीसरी तिमाही में" – why the app flags a visit (never a diagnosis). */
 export function riskReasonText(lang, reasons = [], draft = {}, tri = null) {
-  const parts = reasons.map((r) => (r === 'high_bp' && draft.bp ? `BP ${draft.bp.systolic}/${draft.bp.diastolic}` : symptomLabel(lang, r, draft.feet)));
+  const parts = reasons.map((r) => {
+    if (r === 'high_bp' && draft.bp) return `BP ${draft.bp.systolic}/${draft.bp.diastolic}`;
+    if (r === 'low_hb') return draft.hb ? `Hb ${draft.hb}` : ui(lang, 'lowHb');
+    if (pick(SYMPTOM, lang)[r]) return symptomLabel(lang, r, draft.feet);
+    return ui(lang, `reason_${r}`);
+  });
   const joiner = { hi: ' और ', mr: ' आणि ', en: ' and ' }[lang] || ' + ';
   const list = parts.join(joiner);
   if (tri !== 3) return list;

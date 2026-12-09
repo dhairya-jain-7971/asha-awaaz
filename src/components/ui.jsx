@@ -4,18 +4,19 @@
 import { ui } from '../lib/i18n.js';
 
 export const TONE = {
-  normal: { border: 'border-l-teal-400', badge: 'bg-teal-50 text-teal-800 ring-teal-200', soft: 'bg-teal-50' },
-  info: { border: 'border-l-sky-400', badge: 'bg-sky-50 text-sky-800 ring-sky-200', soft: 'bg-sky-50' },
-  primary: { border: 'border-l-emerald-400', badge: 'bg-emerald-50 text-emerald-800 ring-emerald-200', soft: 'bg-emerald-50' },
-  due: { border: 'border-l-amber-400', badge: 'bg-amber-50 text-amber-800 ring-amber-300', soft: 'bg-amber-50' },
-  risk: { border: 'border-l-red-500', badge: 'bg-red-50 text-red-700 ring-red-200', soft: 'bg-red-50' },
-  neutral: { border: 'border-l-slate-300', badge: 'bg-slate-100 text-slate-700 ring-slate-200', soft: 'bg-slate-50' },
+  normal: { card: 'bg-white ring-slate-100', badge: 'bg-teal-50 text-teal-800 ring-teal-200', soft: 'bg-teal-50' },
+  info: { card: 'bg-sky-50/60 ring-sky-100', badge: 'bg-sky-50 text-sky-800 ring-sky-200', soft: 'bg-sky-50' },
+  primary: { card: 'bg-white ring-slate-100', badge: 'bg-emerald-50 text-emerald-800 ring-emerald-200', soft: 'bg-emerald-50' },
+  due: { card: 'bg-amber-50/70 ring-amber-200', badge: 'bg-amber-50 text-amber-800 ring-amber-300', soft: 'bg-amber-50' },
+  risk: { card: 'bg-red-50/70 ring-red-200', badge: 'bg-red-50 text-red-700 ring-red-200', soft: 'bg-red-50' },
+  neutral: { card: 'bg-white ring-slate-100', badge: 'bg-slate-100 text-slate-700 ring-slate-200', soft: 'bg-slate-50' },
 };
 
 export function Card({ tone, className = '', children, as: Tag = 'section', ...rest }) {
-  const border = tone ? `border-l-4 ${TONE[tone].border}` : '';
+  // A tone tints the whole card and its ring. There is no one-sided stripe.
+  const surface = tone ? TONE[tone].card : 'bg-white ring-slate-100';
   return (
-    <Tag className={`rounded-2xl bg-white p-4 shadow-[0_2px_10px_rgba(15,118,110,0.07)] ring-1 ring-slate-100 ${border} ${className}`} {...rest}>
+    <Tag className={`rounded-2xl p-4 shadow-[0_2px_10px_rgba(15,118,110,0.07)] ring-1 ${surface} ${className}`} {...rest}>
       {children}
     </Tag>
   );
@@ -43,13 +44,14 @@ export function Badge({ tone = 'neutral', children, className = '' }) {
 }
 
 const BTN = {
-  primary: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm',
+  primary: 'bg-emerald-700 text-white hover:bg-emerald-800 shadow-sm',
+  quiet: 'bg-transparent text-emerald-800 hover:bg-emerald-50',
   soft: 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 hover:bg-emerald-100',
   outline: 'bg-white text-slate-800 ring-1 ring-slate-300 hover:bg-slate-50',
   info: 'bg-sky-50 text-sky-800 ring-1 ring-sky-200 hover:bg-sky-100',
   danger: 'bg-red-600 text-white hover:bg-red-700 shadow-sm',
   dangerSoft: 'bg-red-50 text-red-700 ring-1 ring-red-200',
-  amber: 'bg-amber-500 text-white hover:bg-amber-600 shadow-sm',
+  amber: 'bg-amber-400 text-slate-900 hover:bg-amber-300 shadow-sm',
 };
 
 export function Btn({ variant = 'primary', className = '', children, as: Tag = 'button', ...rest }) {
@@ -75,7 +77,7 @@ export function Avatar({ name, tone = 'primary', size = 'h-11 w-11 text-base' })
 }
 
 export function ProgressBar({ percent, tone = 'primary' }) {
-  const color = tone === 'risk' ? 'bg-red-400' : tone === 'due' ? 'bg-amber-400' : 'bg-gradient-to-r from-teal-400 to-emerald-500';
+  const color = tone === 'risk' ? 'bg-red-400' : tone === 'due' ? 'bg-amber-400' : 'bg-emerald-500';
   return (
     <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100" role="progressbar" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
       <div className={`h-full rounded-full ${color}`} style={{ width: `${percent}%` }} />

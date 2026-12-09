@@ -1,0 +1,25 @@
+{
+  "_note": "Medicines and supplies the ASHA keeps. 'low' = warn when the count is at or below this. 'words' are spoken names (any script is transliterated first). Counts are in the unit she hands out.",
+  "items": {
+    "ifa": {
+      "low": 60,
+      "start": 150,
+      "words": ["ifa", "iron", "ayaran", "aayaran", "airan", "lal goli", "loh", "lohachya", "lohachi"]
+    },
+    "ors": {
+      "low": 10,
+      "start": 8,
+      "words": ["ors", "o r s", "oaraes", "oaares", "o aar es", "jeevan rakshak ghol", "jivan rakshak ghol"]
+    },
+    "condom": {
+      "low": 10,
+      "start": 24,
+      "words": ["condom", "condoms", "kandom", "kondom", "nirodh", "nirod"]
+    },
+    "pill": {
+      "low": 3,
+      "start": 5,
+      "words": ["mala n", "mala en", "mala d", "mala di", "mala", "garbhnirodhak", "garbhanirodhak", "contraceptive", "pill", "pills", "chhaya", "chaya"]
+    }
+  }
+}
