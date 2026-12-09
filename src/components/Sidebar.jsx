@@ -3,6 +3,7 @@ import { ui, localName } from '../lib/i18n.js';
 import { VILLAGE } from '../data/seed.js';
 import { MicIcon, UsersIcon, SyringeIcon, DocIcon, PinIcon, CloudIcon, CloudOffIcon } from './Icons.jsx';
 import { initials } from './ui.jsx';
+import { LogoutButton } from './Account.jsx';
 
 const NAV = [
   { id: 'awaaz', k: 'navAwaaz', Icon: MicIcon },
@@ -12,7 +13,7 @@ const NAV = [
 ];
 const LANGS = [{ code: 'hi', label: 'हिन्दी' }, { code: 'mr', label: 'मराठी' }, { code: 'en', label: 'English' }];
 
-export function Sidebar({ lang, setLang, active, onNav, badges = {}, demo, setDemo, pending, online, syncing, listening, micDisabled, onMic, children }) {
+export function Sidebar({ lang, setLang, active, onNav, badges = {}, demo, setDemo, pending, online, syncing, listening, micDisabled, onMic, onLogout, children }) {
   return (
     <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col gap-4 overflow-y-auto border-r border-emerald-100 bg-white/90 p-4 backdrop-blur" aria-label={ui(lang, 'sideNav')}>
       <div>
@@ -90,7 +91,10 @@ export function Sidebar({ lang, setLang, active, onNav, badges = {}, demo, setDe
         </button>
       </div>
 
-      <div className="mt-auto pt-2">{children}</div>
+      <div className="mt-auto space-y-3 pt-2">
+        {children}
+        <LogoutButton lang={lang} onClick={onLogout} className="w-full" />
+      </div>
     </aside>
   );
 }

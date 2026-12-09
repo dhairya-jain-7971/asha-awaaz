@@ -10,6 +10,7 @@ export const CheckIcon = I(<path d="M4 12l5 5L20 6" />);
 export const AlertIcon = I(<><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4M12 17h.01" /></>);
 export const CloudIcon = I(<path d="M17.5 19H7a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 11a4 4 0 0 1-1.5 8z" />);
 export const CloudOffIcon = I(<path d="M2 2l20 20M5.8 9.6A5 5 0 0 0 7 19h10.5M21.3 15.6A4 4 0 0 0 19 11a6 6 0 0 0-8.4-5.5" />);
+export const LogoutIcon = I(<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" />);
 export const CloseIcon = I(<path d="M6 6l12 12M18 6 6 18" />);
 export const BackspaceIcon = I(<path d="M21 5H8l-6 7 6 7h13a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1zM17 9l-6 6M11 9l6 6" />);
 export const DownloadIcon = I(<path d="M12 3v12M7 10l5 5 5-5M4 21h16" />);

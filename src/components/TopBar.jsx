@@ -1,7 +1,6 @@
-import { ui, localName } from '../lib/i18n.js';
-import { VILLAGE } from '../data/seed.js';
+import { ui } from '../lib/i18n.js';
 import { PinIcon, CloudIcon, CloudOffIcon } from './Icons.jsx';
-import { initials } from './ui.jsx';
+import { LogoutButton } from './Account.jsx';
 
 const LANG_BTNS = [
   { code: 'hi', label: 'हिन्दी' },
@@ -9,7 +8,7 @@ const LANG_BTNS = [
   { code: 'en', label: 'English' },
 ];
 
-export default function TopBar({ lang, setLang, demo, setDemo, pending, online, syncing, extra = null }) {
+export default function TopBar({ lang, setLang, demo, setDemo, pending, online, syncing, extra = null, onLogout }) {
   const pillClass = online
     ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
     : 'bg-amber-100 text-amber-900 ring-amber-300';
@@ -36,13 +35,7 @@ export default function TopBar({ lang, setLang, demo, setDemo, pending, online, 
               </button>
             ))}
           </div>
-        <span
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-sm font-medium text-white"
-          title={ui(lang, 'avatar')}
-          aria-label={`${ui(lang, 'avatar')}: ${VILLAGE.ashaName}`}
-        >
-          {initials(localName(lang, VILLAGE.ashaName))}
-        </span>
+        <LogoutButton lang={lang} onClick={onLogout} compact />
         </div>
       </div>
       <div className="flex items-center justify-between gap-2 px-4 pb-2.5">

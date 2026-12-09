@@ -517,7 +517,7 @@ export default function App() {
         <div className="flex w-full max-w-[1456px]">
           <Sidebar
             lang={lang} setLang={setLang} active={tab} onNav={goTab} badges={{ teeka: lateVaccines }}
-            demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing}
+            demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing} onLogout={signOut}
             listening={speech.listening} micDisabled={!recognitionSupported} onMic={toggleMic}
           >
             {view.showNote && (
@@ -543,7 +543,7 @@ export default function App() {
     <>
       <TopBar
         lang={lang} setLang={setLang} demo={demo} setDemo={setDemo} pending={data.syncQueue.length} online={online} syncing={syncing}
-        extra={<>{accountEl}{viewControl}</>}
+        extra={<>{accountEl}{viewControl}</>} onLogout={signOut}
       />
       {noticeEl}
       {notesEl}

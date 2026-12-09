@@ -1,26 +1,40 @@
 // Optional sign-in (phone + PIN) for syncing with the server, and messages from the ANM.
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Card } from './ui.jsx';
-import { CloudIcon, CloseIcon, ChatIcon } from './Icons.jsx';
+import { CloudIcon, CloseIcon, ChatIcon, LogoutIcon } from './Icons.jsx';
 
 const T = {
   hi: { account: 'खाता', signIn: 'साइन इन', title: 'सिंक के लिए साइन इन', hint: 'फ़ोन नंबर और PIN डालें। पहली बार इंटरनेट चाहिए, उसके बाद ऐप बिना इंटरनेट भी चलता है।', phone: 'फ़ोन नंबर', pin: 'PIN', go: 'साइन इन करें',
     working: 'रुकिए…', signedAs: 'साइन इन:', syncNow: 'अभी सिंक करें', syncing: 'सिंक हो रहा है…', out: 'साइन आउट', close: 'बंद करें', offline: 'इंटरनेट नहीं है। बाद में कोशिश करें।',
-    expired: 'फिर से साइन इन करें।', demo: 'डेमो खाते (सिर्फ़ टेस्ट के लिए)', ashaRole: 'आशा', anmRole: 'ANM सुपरवाइज़र', fill: 'भरें', openAnm: 'ANM पेज',
+    expired: 'फिर से साइन इन करें।', logout: 'लॉग आउट', demo: 'डेमो खाते (सिर्फ़ टेस्ट के लिए)', ashaRole: 'आशा', anmRole: 'ANM सुपरवाइज़र', fill: 'भरें', openAnm: 'ANM पेज',
     e_bad: 'फ़ोन नंबर या PIN गलत है।', e_locked: 'कई बार गलत PIN। कुछ मिनट बाद कोशिश करें।', e_role: 'यह ANM खाता है। ANM पेज /anm/ पर खोलें।', e_server: 'सर्वर में दिक्कत है। बाद में कोशिश करें।',
     e_pending: 'इस फ़ोन में किसी और खाते का सिंक न हुआ डेटा है। पहले उसी खाते से साइन इन करके सिंक करें।', msg: 'ANM का संदेश', seen: 'ठीक है' },
   mr: { account: 'खाते', signIn: 'साइन इन', title: 'सिंकसाठी साइन इन', hint: 'फोन नंबर आणि PIN टाका. पहिल्यांदा इंटरनेट लागते, त्यानंतर अ‍ॅप इंटरनेटशिवायही चालते.', phone: 'फोन नंबर', pin: 'PIN', go: 'साइन इन करा',
     working: 'थांबा…', signedAs: 'साइन इन:', syncNow: 'आता सिंक करा', syncing: 'सिंक होत आहे…', out: 'साइन आउट', close: 'बंद करा', offline: 'इंटरनेट नाही. नंतर प्रयत्न करा.',
-    expired: 'पुन्हा साइन इन करा.', demo: 'डेमो खाती (फक्त चाचणीसाठी)', ashaRole: 'आशा', anmRole: 'ANM पर्यवेक्षक', fill: 'भरा', openAnm: 'ANM पेज',
+    expired: 'पुन्हा साइन इन करा.', logout: 'लॉग आउट', demo: 'डेमो खाती (फक्त चाचणीसाठी)', ashaRole: 'आशा', anmRole: 'ANM पर्यवेक्षक', fill: 'भरा', openAnm: 'ANM पेज',
     e_bad: 'फोन नंबर किंवा PIN चुकीचा आहे.', e_locked: 'अनेकदा चुकीचा PIN. काही मिनिटांनी प्रयत्न करा.', e_role: 'हे ANM खाते आहे. ANM पेज /anm/ वर उघडा.', e_server: 'सर्व्हरमध्ये अडचण आहे. नंतर प्रयत्न करा.',
     e_pending: 'या फोनमध्ये दुसऱ्या खात्याचा सिंक न झालेला डेटा आहे. आधी त्याच खात्याने साइन इन करून सिंक करा.', msg: 'ANM चा संदेश', seen: 'ठीक आहे' },
   en: { account: 'Account', signIn: 'Sign in', title: 'Sign in to sync', hint: 'Enter your phone number and PIN. The first sign-in needs internet; after that the app works offline.', phone: 'Phone number', pin: 'PIN', go: 'Sign in',
     working: 'Please wait…', signedAs: 'Signed in as', syncNow: 'Sync now', syncing: 'Syncing…', out: 'Sign out', close: 'Close', offline: 'No internet. Try again later.',
-    expired: 'Please sign in again.', demo: 'Demo accounts (for testing only)', ashaRole: 'ASHA', anmRole: 'ANM Supervisor', fill: 'Fill in', openAnm: 'ANM page',
+    expired: 'Please sign in again.', logout: 'Log out', demo: 'Demo accounts (for testing only)', ashaRole: 'ASHA', anmRole: 'ANM Supervisor', fill: 'Fill in', openAnm: 'ANM page',
     e_bad: 'Wrong phone number or PIN.', e_locked: 'Too many wrong PINs. Try again in a few minutes.', e_role: 'This is an ANM account. Open the ANM page at /anm/.', e_server: 'Server problem. Try again later.',
     e_pending: 'This phone has unsynced records from another account. Sign in with that account first and sync.', msg: 'Message from ANM', seen: 'Got it' },
 };
 export const accountText = (lang) => T[lang] || T.en;
+
+/** Logout, always one tap away. Icon only (compact) or icon + text (sidebar). */
+export function LogoutButton({ lang, onClick, compact = false, className = '' }) {
+  const label = accountText(lang).logout;
+  return (
+    <button
+      type="button" onClick={onClick} aria-label={label} title={label}
+      className={`flex min-h-[44px] items-center justify-center gap-2 rounded-full text-sm font-medium text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 ${compact ? 'w-11' : 'px-4'} ${className}`}
+    >
+      <LogoutIcon className="h-5 w-5" />
+      {!compact && <span>{label}</span>}
+    </button>
+  );
+}
 
 export function AccountButton({ lang, user, onClick }) {
   const t = accountText(lang);
