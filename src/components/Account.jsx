@@ -6,17 +6,17 @@ import { CloudIcon, CloseIcon, ChatIcon } from './Icons.jsx';
 const T = {
   hi: { account: 'खाता', signIn: 'साइन इन', title: 'सिंक के लिए साइन इन', hint: 'फ़ोन नंबर और PIN डालें। पहली बार इंटरनेट चाहिए, उसके बाद ऐप बिना इंटरनेट भी चलता है।', phone: 'फ़ोन नंबर', pin: 'PIN', go: 'साइन इन करें',
     working: 'रुकिए…', signedAs: 'साइन इन:', syncNow: 'अभी सिंक करें', syncing: 'सिंक हो रहा है…', out: 'साइन आउट', close: 'बंद करें', offline: 'इंटरनेट नहीं है। बाद में कोशिश करें।',
-    expired: 'फिर से साइन इन करें।',
+    expired: 'फिर से साइन इन करें।', demo: 'डेमो खाते (सिर्फ़ टेस्ट के लिए)', ashaRole: 'आशा', anmRole: 'ANM सुपरवाइज़र', fill: 'भरें', openAnm: 'ANM पेज',
     e_bad: 'फ़ोन नंबर या PIN गलत है।', e_locked: 'कई बार गलत PIN। कुछ मिनट बाद कोशिश करें।', e_role: 'यह ANM खाता है। ANM पेज /anm/ पर खोलें।', e_server: 'सर्वर में दिक्कत है। बाद में कोशिश करें।',
     e_pending: 'इस फ़ोन में किसी और खाते का सिंक न हुआ डेटा है। पहले उसी खाते से साइन इन करके सिंक करें।', msg: 'ANM का संदेश', seen: 'ठीक है' },
   mr: { account: 'खाते', signIn: 'साइन इन', title: 'सिंकसाठी साइन इन', hint: 'फोन नंबर आणि PIN टाका. पहिल्यांदा इंटरनेट लागते, त्यानंतर अ‍ॅप इंटरनेटशिवायही चालते.', phone: 'फोन नंबर', pin: 'PIN', go: 'साइन इन करा',
     working: 'थांबा…', signedAs: 'साइन इन:', syncNow: 'आता सिंक करा', syncing: 'सिंक होत आहे…', out: 'साइन आउट', close: 'बंद करा', offline: 'इंटरनेट नाही. नंतर प्रयत्न करा.',
-    expired: 'पुन्हा साइन इन करा.',
+    expired: 'पुन्हा साइन इन करा.', demo: 'डेमो खाती (फक्त चाचणीसाठी)', ashaRole: 'आशा', anmRole: 'ANM पर्यवेक्षक', fill: 'भरा', openAnm: 'ANM पेज',
     e_bad: 'फोन नंबर किंवा PIN चुकीचा आहे.', e_locked: 'अनेकदा चुकीचा PIN. काही मिनिटांनी प्रयत्न करा.', e_role: 'हे ANM खाते आहे. ANM पेज /anm/ वर उघडा.', e_server: 'सर्व्हरमध्ये अडचण आहे. नंतर प्रयत्न करा.',
     e_pending: 'या फोनमध्ये दुसऱ्या खात्याचा सिंक न झालेला डेटा आहे. आधी त्याच खात्याने साइन इन करून सिंक करा.', msg: 'ANM चा संदेश', seen: 'ठीक आहे' },
   en: { account: 'Account', signIn: 'Sign in', title: 'Sign in to sync', hint: 'Enter your phone number and PIN. The first sign-in needs internet; after that the app works offline.', phone: 'Phone number', pin: 'PIN', go: 'Sign in',
     working: 'Please wait…', signedAs: 'Signed in as', syncNow: 'Sync now', syncing: 'Syncing…', out: 'Sign out', close: 'Close', offline: 'No internet. Try again later.',
-    expired: 'Please sign in again.',
+    expired: 'Please sign in again.', demo: 'Demo accounts (for testing only)', ashaRole: 'ASHA', anmRole: 'ANM Supervisor', fill: 'Fill in', openAnm: 'ANM page',
     e_bad: 'Wrong phone number or PIN.', e_locked: 'Too many wrong PINs. Try again in a few minutes.', e_role: 'This is an ANM account. Open the ANM page at /anm/.', e_server: 'Server problem. Try again later.',
     e_pending: 'This phone has unsynced records from another account. Sign in with that account first and sync.', msg: 'Message from ANM', seen: 'Got it' },
 };
@@ -37,10 +37,8 @@ export function AccountButton({ lang, user, onClick }) {
 
 const FIELD = 'mt-1 block min-h-[48px] w-full rounded-xl border border-slate-300 px-3 text-base';
 
-function SignInForm({ lang, onSignIn, autoFocus }) {
+function SignInForm({ lang, onSignIn, autoFocus, phone, setPhone, pin, setPin }) {
   const t = accountText(lang);
-  const [phone, setPhone] = useState('');
-  const [pin, setPin] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const first = useRef(null);
@@ -64,11 +62,42 @@ function SignInForm({ lang, onSignIn, autoFocus }) {
   );
 }
 
+function DemoAccounts({ lang, accounts, onUse }) {
+  const t = accountText(lang);
+  if (!accounts.length) return null;
+  return (
+    <div className="mt-5 rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200">
+      <p className="text-sm font-bold text-slate-700">{t.demo}</p>
+      <ul className="mt-2 space-y-2">
+        {accounts.map((a) => (
+          <li key={a.role} className="flex items-center justify-between gap-2 text-sm">
+            <span className="min-w-0">
+              <span className="block font-medium text-slate-900">{a.role === 'anm' ? t.anmRole : t.ashaRole} · {a.name}</span>
+              <span className="block break-all text-slate-600">{a.phone} · PIN {a.pin}</span>
+            </span>
+            {a.role === 'anm'
+              ? <a href="/anm/" className="flex min-h-[44px] shrink-0 items-center rounded-xl px-3 font-medium text-emerald-800 ring-1 ring-emerald-200">{t.openAnm}</a>
+              : <Btn variant="soft" className="min-h-[44px] shrink-0 px-3 text-sm" onClick={() => onUse(a)}>{t.fill}</Btn>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 const LANGS = [['hi', 'हिन्दी'], ['mr', 'मराठी'], ['en', 'English']];
 
 /** Shown before anything else until someone is signed in. The first sign-in needs internet; after that the app works offline. */
 export function LoginScreen({ lang, setLang, onSignIn, message }) {
   const t = accountText(lang);
+  const [phone, setPhone] = useState('');
+  const [pin, setPin] = useState('');
+  const [demo, setDemo] = useState([]);
+  useEffect(() => { // the server lists demo accounts only when it is set up to (SHOW_DEMO_LOGIN)
+    let live = true;
+    fetch('/api/demo-accounts').then((r) => r.json()).then((d) => live && setDemo(d.accounts || [])).catch(() => {});
+    return () => { live = false; };
+  }, []);
   return (
     <div className="flex min-h-screen items-center justify-center bg-emerald-50/50 p-4">
       <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-[0_2px_10px_rgba(15,118,110,0.12)] ring-1 ring-slate-100">
@@ -84,7 +113,8 @@ export function LoginScreen({ lang, setLang, onSignIn, message }) {
         <h2 className="mt-3 text-lg font-medium text-slate-800">{t.title}</h2>
         <p className="mt-1 text-sm text-slate-600">{t.hint}</p>
         {message && <p role="status" className="mt-3 rounded-lg bg-sky-50 p-2 text-sm text-sky-900">{message}</p>}
-        <SignInForm lang={lang} onSignIn={onSignIn} autoFocus />
+        <SignInForm lang={lang} onSignIn={onSignIn} autoFocus phone={phone} setPhone={setPhone} pin={pin} setPin={setPin} />
+        <DemoAccounts lang={lang} accounts={demo} onUse={(a) => { setPhone(a.phone); setPin(a.pin); }} />
       </div>
     </div>
   );

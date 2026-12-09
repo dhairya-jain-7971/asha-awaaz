@@ -59,6 +59,20 @@ describe('auth helpers', () => {
   });
 });
 
+describe('demo accounts on the login pages', () => {
+  it('lists none unless the server was given some', async () => {
+    expect((await call('/api/demo-accounts')).body).toEqual({ accounts: [] });
+  });
+  it('lists exactly role, name, phone and PIN when enabled, never a hash', async () => {
+    const shown = [{ role: 'asha', name: 'Kamla', phone: '+910000000101', pin: '1234', pinHash: 'secret', anmId: 'x' }];
+    const app = createApp({ db, secret: SECRET, demoAccounts: shown });
+    const srv = await new Promise((r) => { const s2 = app.listen(0, () => r(s2)); });
+    const res = await fetch(`http://127.0.0.1:${srv.address().port}/api/demo-accounts`);
+    expect(await res.json()).toEqual({ accounts: [{ role: 'asha', name: 'Kamla', phone: '+910000000101', pin: '1234' }] });
+    srv.close();
+  });
+});
+
 describe('login', () => {
   it('signs in with phone and PIN (any phone formatting)', async () => {
     const r = await call('/api/login', { method: 'POST', body: { phone: '+91 00000 00101', pin: '1234' } });

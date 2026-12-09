@@ -88,7 +88,16 @@
     } }, h('h1', {}, 'Asha-Awaaz · ANM'), h('p', { class: 'muted' }, 'Sign in with your phone number and PIN.'),
       error && h('div', { class: 'err', role: 'alert' }, error),
       h('label', {}, 'Phone number', phone), h('label', {}, 'PIN', pin), btn, msg);
-    return form;
+    const box = h('div', { class: 'card', style: 'max-width:360px;margin:-8vh auto 0;display:none' });
+    fetch('/api/demo-accounts').then((r) => r.json()).then((d) => {
+      if (!d.accounts?.length) return;
+      box.style.display = 'block';
+      box.append(h('h2', {}, 'Demo accounts (for testing only)'), ...d.accounts.map((a) => h('div', { style: 'margin-top:.6rem' },
+        h('b', {}, `${a.role === 'anm' ? 'ANM Supervisor' : 'ASHA'} · ${a.name}`), h('div', { class: 'muted', style: 'word-break:break-all' }, `${a.phone} · PIN ${a.pin}`),
+        a.role === 'anm' ? h('button', { class: 'small', type: 'button', style: 'margin-top:.3rem', onclick: () => { phone.value = a.phone; pin.value = a.pin; } }, 'Fill in')
+          : h('a', { href: '/' }, 'Open the ASHA app'))));
+    }).catch(() => {});
+    return h('div', {}, form, box);
   }
 
   const date = (iso) => (iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '–');

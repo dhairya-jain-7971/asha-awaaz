@@ -16,7 +16,8 @@ const toISO = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
-export function createApp({ db, secret, now = () => new Date(), distDir = path.join(here, '../dist') }) {
+// demoAccounts: [{ role, name, phone, pin }] shown on the login pages, for demos only. Pass [] (or set SHOW_DEMO_LOGIN=0) for real use.
+export function createApp({ db, secret, now = () => new Date(), distDir = path.join(here, '../dist'), demoAccounts = [] }) {
   if (!secret || secret.length < 16) throw new Error('SESSION_SECRET must be at least 16 characters');
   const users = db.collection('users');
   const records = db.collection('records');
@@ -62,6 +63,8 @@ export function createApp({ db, secret, now = () => new Date(), distDir = path.j
     await users.updateOne({ _id: user._id }, { $set: { failed: 0, lockedUntil: 0 } });
     res.json({ token: signToken({ sub: user._id, role: user.role }, secret, t), user: publicUser(user) });
   }));
+
+  app.get('/api/demo-accounts', (req, res) => res.json({ accounts: demoAccounts.map(({ role, name, phone, pin }) => ({ role, name, phone, pin })) }));
 
   app.get('/api/me', auth(), (req, res) => res.json({ user: publicUser(req.user) }));
 

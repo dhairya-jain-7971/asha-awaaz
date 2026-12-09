@@ -31,6 +31,8 @@ Then open **http://localhost:3000** (ASHA app) and **http://localhost:3000/anm/*
 | ASHA (Kamla, Rampur) | +910000000101 | 1234 |
 | ANM (Sangeeta Mishra) | +910000000108 | 4321 |
 
+Both login pages list these demo accounts, with a button to fill them in. The server supplies the list, so the PINs are not in the app bundle. **Set `SHOW_DEMO_LOGIN=0` (in `.env` for Docker) for any real deployment**, and change or remove the demo accounts.
+
 PINs are hashed (scrypt) and never stored in plain text. Five wrong PINs lock a phone number for 15 minutes. Sessions are signed tokens that last 30 days. Signing in is compulsory: the app shows a PIN screen first and no patient data until someone is signed in. The first sign-in needs internet; the session then lasts 30 days, so the app keeps working offline. Signing in as a different person on a phone that still has unsynced records is refused until the first person has synced. The ANM signs in at `/anm/`. An ANM sees only the ASHAs assigned to them (`anmId` on the ASHA's user record).
 
 ## Local development
