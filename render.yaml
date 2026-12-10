@@ -1,0 +1,21 @@
+# Render blueprint for the backend (API + ANM dashboard). The frontend goes on Vercel (see vercel.json).
+services:
+  - type: web
+    name: asha-awaaz-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free
+    healthCheckPath: /api/demo-accounts
+    envVars:
+      - key: MONGODB_URI      # your MongoDB Atlas connection string (mongodb+srv://...)
+        sync: false
+      - key: MONGODB_DB
+        value: asha_awaaz
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: SHOW_DEMO_LOGIN  # 1 = show demo logins on the login pages (ok for the hackathon), 0 = hide
+        value: "1"
+      - key: SEED_DEMO_USERS  # 1 = create the demo ASHA + ANM accounts in the database on every start
+        value: "1"
+      - key: PORT
+        value: "4000"

@@ -32,10 +32,18 @@
                               for age, underweight flagged
   09 Dec   Medicine stock   - iron, ORS, condoms, pills; "stock
                               kitna hai", "50 ORS mile", "2 ORS diye"
+  09 Dec   Backend + sign-in - Node + MongoDB server, phone + PIN
+                              login (compulsory), lockout after 5
+                              wrong PINs, offline-first sync
+  09 Dec   ANM dashboard    - high-risk, vaccines, stock, counts for
+                              own ASHAs; ANM can send notes to ASHA
+  09 Dec   Demo logins      - demo ASHA/ANM shown on login pages
+                              (turn off: SHOW_DEMO_LOGIN=0)
+  09 Dec   Logout button    - top bar (mobile), sidebar (desktop);
+                              syncs pending data first
 
   FUTURE FEATURES
   --------------------------------------------------------------
   [ ]  Voice that works without internet
   [ ]  Scan MCP card photo to fill details
-  [ ]  ANM can send notes back to the ASHA
 ==============================================================

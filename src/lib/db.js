@@ -82,6 +82,12 @@ export async function seed() {
   await put('meta', { id: 'seeded', at: Date.now() });
 }
 
+/** Empty every store but keep the "already seeded" mark, so the built-in demo village does not come back. Used when signing in: the server is the source of data. */
+export async function clearAll() {
+  for (const s of STORES) await clearStore(s);
+  await put('meta', { id: 'seeded', at: Date.now() });
+}
+
 export async function resetAll() {
   for (const s of STORES) await clearStore(s);
   await seed();

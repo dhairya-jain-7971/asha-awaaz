@@ -1,6 +1,6 @@
 // Medicine stock: iron (IFA) tablets, ORS packets, condoms, contraceptive pills.
 // "स्टॉक कितना है?" / "ANM से 50 ORS मिले" / "सुनीता को 2 ORS दिए". Pure functions only.
-import stockConfig from '../config/stock.json';
+import stockConfig from '../config/stock.json' with { type: 'json' };
 import { normalizeTokens, hasAny } from './normalize.js';
 
 export const STOCK_ITEMS = Object.keys(stockConfig.items);

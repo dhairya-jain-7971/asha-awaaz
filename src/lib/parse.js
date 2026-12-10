@@ -1,6 +1,6 @@
 // Field extraction from a normalised utterance: name, pregnancy month, BP,
 // symptoms, corrections, reminder date & purpose. Pure functions only.
-import riskConfig from '../config/risk.json';
+import riskConfig from '../config/risk.json' with { type: 'json' };
 import { normalizeTokens, parseBP, hasPhrase, lightKey, isPlausibleBP } from './normalize.js';
 import { findPersonInText, guessNewName, HIGH_CONFIDENCE } from './fuzzy.js';
 import { parseLMP } from './lmp.js';

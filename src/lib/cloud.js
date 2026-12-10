@@ -44,9 +44,10 @@ export async function signIn(phone, pin, { fetchFn = fetch } = {}) {
   if (body.user?.role !== 'asha') throw Object.assign(new Error('ANM account'), { code: 'role' });
   // Another person's records must never be uploaded into this account.
   const previous = store.get(LAST_USER_KEY);
-  if (previous && previous !== body.user.id) {
+  if (previous !== body.user.id) {
     if ((await db.getAll('syncQueue')).length) throw Object.assign(new Error('unsynced records of another account'), { code: 'pending' });
-    await db.resetAll();
+    // The built-in demo village (or the previous account's data) must not be shown or uploaded: this account's records come from the server.
+    await db.clearAll();
   }
   store.set(LAST_USER_KEY, body.user.id);
   // a different account on this phone must not inherit the previous one's sync position

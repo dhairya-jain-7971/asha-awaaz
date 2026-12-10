@@ -72,3 +72,18 @@ describe('reminder parsing', () => {
     expect(parseDate('5 tarikh ko', today).getDate()).toBe(5);
   });
 });
+
+describe('Hindi "eighth month" is not a reminder (आठवां vs आठवण)', () => {
+  const visits = [
+    'मीना कुमारी बीपी 150 बटा 95 सिर दर्द आठवां महीना',
+    'अनीता वर्मा बीपी 120 बटा 80 आठवां महीना झटके आए',
+    'मीना कुमारी बीपी 150 बटा 95 आठवां महीना',
+    'Meena aathvan mahina BP 130 by 85',
+  ];
+  it.each(visits)('log_visit: %s', (t) => { expect(detectIntent(t).intent).toBe('log_visit'); });
+  it.each([
+    'Meena ko yaad dilana kal ANC hai',
+    'मीना को आठवण करून द्या उद्या',
+    'Rekha ko aathvan mahine ki yaad dilao',
+  ])('still a reminder: %s', (t) => { expect(detectIntent(t).intent).toBe('create_reminder'); });
+});

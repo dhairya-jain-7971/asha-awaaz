@@ -5,6 +5,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { connect } from '../server/db.js';
 import { createApp } from '../server/app.js';
 import { seedUsers } from '../server/seedUsers.js';
+import { seedData } from '../server/seedData.js';
 import * as db from '../src/lib/db.js';
 import { signIn, signOut, cloudSync, getNotes, ackNote, isSignedIn } from '../src/lib/cloud.js';
 
@@ -22,6 +23,7 @@ beforeAll(async () => {
     { _id: 'a1', role: 'asha', name: 'Kamla', phone: '+910000000101', pin: '1234', anmId: 'anm1' },
     { _id: 'a2', role: 'asha', name: 'Sunita', phone: '+910000000102', pin: '2345', anmId: 'anm1' },
   ]);
+  await seedData(sdb, 'a1'); // Kamla's village lives on the server
   const app = createApp({ db: sdb, secret: 'e2e-secret-e2e-secret' });
   await new Promise((r) => { server = app.listen(0, r); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -41,10 +43,13 @@ describe('app <-> server', () => {
     expect(isSignedIn()).toBe(false);
   });
 
-  it('first sync uploads the whole village; the ANM sees it', async () => {
+  it("signing in drops the built-in demo village; the first sync pulls the server's village; the ANM sees it", async () => {
     await signIn('+910000000101', '1234', { fetchFn });
+    expect(await db.getAll('patients')).toHaveLength(0); // the built-in demo data is not kept or uploaded
     const r = await cloudSync({ fetchFn });
     expect(r.ok).toBe(true);
+    expect(await db.getAll('patients')).toHaveLength(15);
+    expect(await db.getAll('children')).toHaveLength(10);
     const anm = await (await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '+910000000108', pin: '4321' }) })).json();
     const ov = await anmCall('/api/anm/overview', anm.token);
     expect(ov.ashas[0].counts).toMatchObject({ pregnantWomen: 15, children: 10 });
@@ -112,7 +117,7 @@ describe('app <-> server', () => {
     const anm = await (await fetch(base + '/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phone: '+910000000108', pin: '4321' }) })).json();
     const ov = await anmCall('/api/anm/overview', anm.token);
     const sunita = ov.ashas.find((a) => a.asha.name === 'Sunita');
-    expect(sunita.counts.pregnantWomen).toBe(15); // the fresh demo village, not Kamla's edited copy
+    expect(sunita.counts.pregnantWomen).toBe(0); // she starts empty: nothing of Kamla's, no built-in demo data
     expect(sunita.highRisk.map((p) => p.id)).not.toContain('p01');
   });
 

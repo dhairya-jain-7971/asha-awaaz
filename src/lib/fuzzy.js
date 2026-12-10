@@ -1,7 +1,7 @@
 // Fuzzy name matching: Levenshtein distance over a phonetic key, so that
 // "Suneeta", "Sunitha" and "सुनीता" all find "Sunita Devi".
-import vocabulary from '../config/vocabulary.json';
-import namesConfig from '../config/names.json';
+import vocabulary from '../config/vocabulary.json' with { type: 'json' };
+import namesConfig from '../config/names.json' with { type: 'json' };
 import { lightKey, normalizeTokens } from './normalize.js';
 
 const PHONETIC_RULES = vocabulary.phonetic;

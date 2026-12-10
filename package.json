@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "server": "node server/index.js",
     "server:seed": "node server/seedUsers.js",
+    "server:seed-data": "node server/seedData.js",
     "dev:server": "node server/devServer.js"
   },
   "dependencies": {

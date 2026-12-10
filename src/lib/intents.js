@@ -106,7 +106,9 @@ export function detectIntent(text, mode = 'idle') {
     return { intent: 'share_report', tokens, rest: [] };
   }
   if (hasAny(tokens, WORDS.report)) return { intent: 'generate_report', tokens, rest: [] };
-  if (hasAny(tokens, WORDS.remind)) return { intent: 'create_reminder', tokens, rest: [] };
+  // Hindi आठवां ("eighth") normalises to the same token as Marathi आठवण ("reminder"): when it is a month ("aathvan mahina"), it is not a reminder request
+  const remindTokens = tokens.filter((t, i) => !(i + 1 < tokens.length && parseMonth([t, tokens[i + 1]]) !== null));
+  if (hasAny(remindTokens, WORDS.remind)) return { intent: 'create_reminder', tokens, rest: [] };
   // stock and child weight: only when the sentence is not a visit (no BP, month, Hb, symptoms…)
   const m = parseMeasures(tokens);
   const visitish = parseBP(tokens) || parseMonth(tokens) || parseSymptoms(tokens).length || m.hb !== null || m.weight !== null || mentionsLMP(tokens);

@@ -2,7 +2,7 @@
 //   hi: Hindi in Devanagari   mr: Marathi in Devanagari   en: plain English
 // Technical terms (BP, ANC, ANM, PHC, SMS, WhatsApp, CSV, Hb, MCP) stay in Latin.
 // The parser still accepts Roman-script Hindi, but it is never shown.
-import namesConfig from '../config/names.json';
+import namesConfig from '../config/names.json' with { type: 'json' };
 import { eddFromLMP } from './lmp.js';
 import { normalizeStock, lowItems } from './stock.js';
 

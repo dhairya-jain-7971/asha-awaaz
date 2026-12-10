@@ -1,5 +1,5 @@
 // Risk FLAGGING only (for ANM follow-up). Never a diagnosis or prescription.
-import riskConfig from '../config/risk.json';
+import riskConfig from '../config/risk.json' with { type: 'json' };
 
 export const RISK_CONFIG = riskConfig;
 

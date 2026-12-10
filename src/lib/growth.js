@@ -1,7 +1,7 @@
 // Child growth: "आरव का वज़न 4.2 किलो" -> weight-for-age against the WHO
 // standard. Below -2 SD is FLAGGED as underweight (below -3 SD: severely)
 // for the ANM. Never a diagnosis. Pure functions only.
-import growth from '../config/growth.json';
+import growth from '../config/growth.json' with { type: 'json' };
 import { toISODate } from './records.js';
 
 export const GROWTH = growth;

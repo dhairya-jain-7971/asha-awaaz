@@ -1,7 +1,7 @@
 // Text normalisation for noisy, code-mixed (Hindi / Marathi / English) speech.
 // Everything downstream (intents, parsing, fuzzy matching) works on the
 // canonical Roman-script token list produced here.
-import vocabulary from '../config/vocabulary.json';
+import vocabulary from '../config/vocabulary.json' with { type: 'json' };
 
 const DEVANAGARI_DIGITS = '०१२३४५६७८९';
 

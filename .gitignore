@@ -11,3 +11,17 @@ image.png
 demo/out/
 demo/node_modules/
 .data/
+
+# stray screenshots / local-only files
+image*.png
+
+# deploy tooling (created by the Vercel CLI)
+.vercel/
+
+# local Claude Code settings
+.claude/settings.local.json
+
+# OS / editor junk
+Thumbs.db
+desktop.ini
+*.tmp
