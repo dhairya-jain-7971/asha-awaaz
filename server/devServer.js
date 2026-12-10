@@ -13,7 +13,7 @@ const { db } = await connect(mongod.getUri(), 'asha_awaaz');
 await seedUsers(db);
 const port = Number(process.env.PORT || 4000);
 const secret = process.env.SESSION_SECRET || 'dev-only-secret-change-me-please';
-createApp({ db, secret, demoAccounts: [DEMO.asha, DEMO.anm] }).listen(port, () => {
+createApp({ db, secret, demoAccounts: [DEMO.asha, DEMO.anm], gnaniKey: process.env.GNANI_API_KEY || '' }).listen(port, () => {
   console.log(`API on http://localhost:${port}   ANM dashboard: http://localhost:${port}/anm/`);
   console.log(`  ASHA  ${DEMO.asha.phone}  PIN ${DEMO.asha.pin}\n  ANM   ${DEMO.anm.phone}  PIN ${DEMO.anm.pin}`);
 });

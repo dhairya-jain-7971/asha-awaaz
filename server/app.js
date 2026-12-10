@@ -6,6 +6,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { verifyPin, signToken, verifyToken, validPin, normPhone, MAX_FAILED, LOCK_MS } from './auth.js';
 import { nextSeq } from './db.js';
+import { gnaniTranscribe, MAX_WAV_BYTES } from './transcribe.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const STOCK = JSON.parse(readFileSync(path.join(here, '../src/config/stock.json'), 'utf8')).items;
@@ -17,7 +18,7 @@ const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); 
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
 // demoAccounts: [{ role, name, phone, pin }] shown on the login pages, for demos only. Pass [] (or set SHOW_DEMO_LOGIN=0) for real use.
-export function createApp({ db, secret, now = () => new Date(), distDir = path.join(here, '../dist'), demoAccounts = [] }) {
+export function createApp({ db, secret, now = () => new Date(), distDir = path.join(here, '../dist'), demoAccounts = [], gnaniKey = '', gnaniFetch }) {
   if (!secret || secret.length < 16) throw new Error('SESSION_SECRET must be at least 16 characters');
   const users = db.collection('users');
   const records = db.collection('records');
@@ -178,6 +179,15 @@ export function createApp({ db, secret, now = () => new Date(), distDir = path.j
     };
     await notes.insertOne(note);
     res.status(201).json({ id: note._id });
+  }));
+
+  // ---- speech to text (Gnani). The key stays here; the phone sends a short WAV clip. ----
+  app.get('/api/stt-status', auth('asha'), (req, res) => res.json({ available: !!gnaniKey }));
+  app.post('/api/transcribe', auth('asha'), express.raw({ type: 'audio/wav', limit: MAX_WAV_BYTES }), wrap(async (req, res) => {
+    if (!Buffer.isBuffer(req.body) || req.body.length < 100) return res.status(400).json({ error: 'No audio.' });
+    const out = await gnaniTranscribe({ wav: req.body, lang: String(req.query.lang || 'hi'), key: gnaniKey, fetchFn: gnaniFetch });
+    if (!out.ok) return res.status(out.status).json({ error: 'Speech service unavailable.', code: out.code });
+    res.json({ text: out.text, language: out.language });
   }));
 
   // ---- static: ANM dashboard, and the built ASHA app when present ----

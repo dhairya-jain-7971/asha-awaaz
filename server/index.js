@@ -8,4 +8,4 @@ if (!SESSION_SECRET) { console.error('Set SESSION_SECRET (at least 16 characters
 const { db } = await connect(MONGODB_URI, MONGODB_DB);
 if (process.env.SEED_DEMO_USERS === '1') await seedUsers(db); // creates/refreshes the demo ASHA + ANM (for hosts with no shell, e.g. Render)
 const demoAccounts = process.env.SHOW_DEMO_LOGIN === '0' ? [] : [DEMO.asha, DEMO.anm]; // demo PINs are public: turn this off for real use
-createApp({ db, secret: SESSION_SECRET, demoAccounts }).listen(PORT, () => console.log(`Asha-Awaaz API on http://localhost:${PORT}  (ANM dashboard: /anm/)`));
+createApp({ db, secret: SESSION_SECRET, demoAccounts, gnaniKey: process.env.GNANI_API_KEY || '' }).listen(PORT, () => console.log(`Asha-Awaaz API on http://localhost:${PORT}  (ANM dashboard: /anm/)`));

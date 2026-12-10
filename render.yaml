@@ -17,5 +17,7 @@ services:
         value: "1"
       - key: SEED_DEMO_USERS  # 1 = create the demo ASHA + ANM accounts in the database on every start
         value: "1"
+      - key: GNANI_API_KEY    # Gnani Vachana speech-to-text key. Set it in the Render dashboard, never in this file.
+        sync: false
       - key: PORT
         value: "4000"

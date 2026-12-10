@@ -16,6 +16,7 @@ services:
       # set a long random value in .env (see .env.example); compose refuses to start without it
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       # the login pages list the demo accounts and PINs. Set to 0 for anything real.
+      GNANI_API_KEY: ${GNANI_API_KEY:-}
       SHOW_DEMO_LOGIN: ${SHOW_DEMO_LOGIN:-1}
     depends_on:
       - mongo
