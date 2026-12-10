@@ -6,8 +6,8 @@
   "rewrites": [
     { "source": "/api/:path*", "destination": "https://asha-awaaz-api.onrender.com/api/:path*" },
     { "source": "/anm", "destination": "https://asha-awaaz-api.onrender.com/anm/" },
-    { "source": "/anm/:path*", "destination": "https://asha-awaaz-api.onrender.com/anm/:path*" },
-    { "source": "/((?!assets/|icons/|sw\\.js|manifest\\.webmanifest|precache-manifest\\.json).*)", "destination": "/index.html" }
+    { "source": "/anm/(.*)", "destination": "https://asha-awaaz-api.onrender.com/anm/$1" },
+    { "source": "/((?!assets/|icons/|api/|anm(?:/|$)|sw\\.js|manifest\\.webmanifest|precache-manifest\\.json).*)", "destination": "/index.html" }
   ],
   "headers": [
     { "source": "/sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
