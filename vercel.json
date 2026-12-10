@@ -4,9 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/api/:path*" },
-    { "source": "/anm", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/anm/" },
-    { "source": "/anm/:path*", "destination": "https://YOUR-RENDER-SERVICE.onrender.com/anm/:path*" },
+    { "source": "/api/:path*", "destination": "https://asha-awaaz-api.onrender.com/api/:path*" },
+    { "source": "/anm", "destination": "https://asha-awaaz-api.onrender.com/anm/" },
+    { "source": "/anm/:path*", "destination": "https://asha-awaaz-api.onrender.com/anm/:path*" },
     { "source": "/((?!assets/|icons/|sw\\.js|manifest\\.webmanifest|precache-manifest\\.json).*)", "destination": "/index.html" }
   ],
   "headers": [
