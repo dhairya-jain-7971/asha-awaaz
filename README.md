@@ -14,8 +14,15 @@ An ASHA worker speaks in Hindi, Marathi or English, including the usual mix of E
 
 ## Run with Docker
 
+First create a file named `.env` in the project folder (it is git-ignored, so your secrets stay private) with one line, a long random string of your own:
+
+```
+SESSION_SECRET=paste-a-long-random-string-here
+```
+
+You can make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Optional lines in the same file: `GNANI_API_KEY` (Gnani speech-to-text; without it the app uses the browser's own recogniser) and `SHOW_DEMO_LOGIN=0` (hide the demo logins). Then:
+
 ```bash
-cp .env.example .env     # then set SESSION_SECRET to a long random string
 docker compose up --build
 docker compose exec api node server/seedUsers.js   # demo accounts (first run only)
 ```
@@ -56,7 +63,7 @@ npm run dev:server   # terminal 1: API + MongoDB + demo accounts
 npm run dev          # terminal 2: the app on :3000 (it proxies /api and /anm to :4000)
 ```
 
-ANM dashboard: http://localhost:4000/anm/. To run against your own MongoDB instead: set `SESSION_SECRET` and `MONGODB_URI` (see `.env.example`), then `npm run server:seed` and `npm run server`.
+ANM dashboard: http://localhost:4000/anm/. To run against your own MongoDB instead: set `SESSION_SECRET` and `MONGODB_URI` (and optionally `MONGODB_DB`, `PORT`, `GNANI_API_KEY`, `SHOW_DEMO_LOGIN`) in `.env`, then `npm run server:seed` and `npm run server`.
 
 ### How sync works
 

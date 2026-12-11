@@ -4,7 +4,6 @@ dist
 .gitignore
 .env
 .env.*
-!.env.example
 *.log
 coverage
 Dockerfile
