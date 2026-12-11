@@ -10,11 +10,32 @@ import { ConfirmButtons } from './Conversation.jsx';
 const key = 'min-h-[56px] rounded-xl text-2xl font-medium transition active:scale-95';
 
 export function NamePicker({ people, onPick, lang }) {
+  // Last resort when voice keeps mishearing a name: type it. The list narrows as she types, and
+  // "use this name" sends the typed text through the same pipeline as speech.
+  const [typed, setTyped] = useState('');
+  const q = typed.trim().toLowerCase();
+  const shown = q ? people.filter((p) => `${p.name} ${localName(lang, p.name)}`.toLowerCase().includes(q)) : people;
+  const submit = () => { if (q) onPick(typed.trim()); };
   return (
     <div>
       <h3 className="mb-2 text-lg font-bold">{ui(lang, 'namesTitle')}</h3>
+      <div className="mb-2 flex gap-2">
+        <input
+          type="text"
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') submit(); }}
+          placeholder={ui(lang, 'typeNameHint')}
+          aria-label={ui(lang, 'typeNameHint')}
+          autoComplete="off"
+          className="min-h-[48px] min-w-0 flex-1 rounded-xl bg-white px-3 text-lg text-slate-900 ring-1 ring-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+        />
+        <button type="button" onClick={submit} disabled={!q} className="min-h-[48px] rounded-xl bg-emerald-600 px-3 text-base font-bold text-white disabled:opacity-40 active:scale-95">
+          {ui(lang, 'useTypedName')}
+        </button>
+      </div>
       <div className="grid max-h-72 grid-cols-2 gap-2 overflow-y-auto pr-1">
-        {people.map((p) => (
+        {shown.map((p) => (
           <button
             key={p.id}
             type="button"
