@@ -10,10 +10,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "server": "node server/index.js",
-    "server:seed": "node server/seedUsers.js",
-    "server:seed-data": "node server/seedData.js",
-    "dev:server": "node server/devServer.js"
+    "server": "node --env-file-if-exists=.env server/index.js",
+    "server:seed": "node --env-file-if-exists=.env server/seedUsers.js",
+    "server:seed-data": "node --env-file-if-exists=.env server/seedData.js",
+    "dev:server": "node --env-file-if-exists=.env server/devServer.js"
   },
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.0",
